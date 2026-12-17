@@ -1,0 +1,50 @@
+import type { Metadata, Viewport } from "next";
+import soundsConfig from "@/data/sounds.json";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: soundsConfig.eventTitle || "Event Soundboard & Intermission Player",
+  description:
+    soundsConfig.eventSubtitle ||
+    "Zero-backend event soundboard and intermission music/video player.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fafafa" },
+    { media: "(prefers-color-scheme: dark)", color: "#09090b" },
+  ],
+};
+
+const THEME_INIT_SCRIPT = `
+(function () {
+  try {
+    var saved = localStorage.getItem("soundboard:theme");
+    if (saved === "light") {
+      document.documentElement.classList.remove("dark");
+    } else {
+      document.documentElement.classList.add("dark");
+    }
+  } catch (e) {
+    document.documentElement.classList.add("dark");
+  }
+})();
+`;
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="en" className="dark" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className="min-h-dvh overflow-x-hidden">{children}</body>
+    </html>
+  );
+}

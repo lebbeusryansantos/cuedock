@@ -1,0 +1,218 @@
+{
+  "eventTitle": "Holiday Party Deck",
+  "eventSubtitle": "Christmas Soundboard & Intermission Player",
+  "categories": [
+    "Reactions / SFX",
+    "Christmas",
+    "Games",
+    "General"
+  ],
+  "sfxPads": [
+    {
+      "id": "laugh-track",
+      "title": "Laugh Track",
+      "subtitle": "Sitcom crowd",
+      "category": "Reactions / SFX",
+      "src": "/audio/laugh-track.mp3",
+      "hotkey": "1",
+      "accentColor": "amber",
+      "icon": "Laugh",
+      "defaultVolume": 0.9,
+      "fallbackPreset": "laugh",
+      "fallbackDurationSec": 2.2
+    },
+    {
+      "id": "fail-trombone",
+      "title": "Fail Trombone",
+      "subtitle": "Wah-wah-waaah",
+      "category": "Reactions / SFX",
+      "src": "/audio/fail-trombone.mp3",
+      "hotkey": "2",
+      "accentColor": "rose",
+      "icon": "Frown",
+      "defaultVolume": 0.85,
+      "fallbackPreset": "trombone",
+      "fallbackDurationSec": 2.4
+    },
+    {
+      "id": "drumroll",
+      "title": "Drumroll",
+      "subtitle": "Build suspense",
+      "category": "Games",
+      "src": "/audio/drumroll.mp3",
+      "hotkey": "3",
+      "accentColor": "indigo",
+      "icon": "Drum",
+      "defaultVolume": 0.9,
+      "fallbackPreset": "drumroll",
+      "fallbackDurationSec": 2.8
+    },
+    {
+      "id": "ba-dum-tss",
+      "title": "Ba-Dum-Tss",
+      "subtitle": "Rimshot punchline",
+      "category": "Reactions / SFX",
+      "src": "/audio/ba-dum-tss.mp3",
+      "hotkey": "4",
+      "accentColor": "orange",
+      "icon": "Sparkles",
+      "defaultVolume": 0.9,
+      "fallbackPreset": "rimshot",
+      "fallbackDurationSec": 1.6
+    },
+    {
+      "id": "applause",
+      "title": "Applause",
+      "subtitle": "Warm room clap",
+      "category": "General",
+      "src": "/audio/applause.mp3",
+      "hotkey": "5",
+      "accentColor": "sky",
+      "icon": "Clapperboard",
+      "defaultVolume": 0.85,
+      "fallbackPreset": "applause",
+      "fallbackDurationSec": 2.6
+    },
+    {
+      "id": "airhorn",
+      "title": "Airhorn",
+      "subtitle": "Hype blast",
+      "category": "Reactions / SFX",
+      "src": "/audio/airhorn.mp3",
+      "hotkey": "6",
+      "accentColor": "red",
+      "icon": "Megaphone",
+      "defaultVolume": 0.65,
+      "fallbackPreset": "airhorn",
+      "fallbackDurationSec": 1.8
+    },
+    {
+      "id": "wrong-buzzer",
+      "title": "Wrong Answer Buzzer",
+      "subtitle": "Game show miss",
+      "category": "Games",
+      "src": "/audio/wrong-answer-buzzer.mp3",
+      "hotkey": "7",
+      "accentColor": "rose",
+      "icon": "XCircle",
+      "defaultVolume": 0.75,
+      "fallbackPreset": "buzzer",
+      "fallbackDurationSec": 1.4
+    },
+    {
+      "id": "cheer-yay",
+      "title": "Cheer / Yay",
+      "subtitle": "Victory moment",
+      "category": "General",
+      "src": "/audio/cheer-yay.mp3",
+      "hotkey": "8",
+      "accentColor": "emerald",
+      "icon": "PartyPopper",
+      "defaultVolume": 0.85,
+      "fallbackPreset": "cheer",
+      "fallbackDurationSec": 2.2
+    },
+    {
+      "id": "correct-ding",
+      "title": "Correct Ding",
+      "subtitle": "Point scored",
+      "category": "Games",
+      "src": "/audio/correct-ding.mp3",
+      "hotkey": "9",
+      "accentColor": "teal",
+      "icon": "CheckCircle2",
+      "defaultVolume": 0.85,
+      "fallbackPreset": "ding",
+      "fallbackDurationSec": 1.4
+    },
+    {
+      "id": "jingle-bells",
+      "title": "Jingle Bells",
+      "subtitle": "Sleigh shake",
+      "category": "Christmas",
+      "src": "/audio/jingle-bells.mp3",
+      "hotkey": "Q",
+      "accentColor": "emerald",
+      "icon": "Bell",
+      "defaultVolume": 0.85,
+      "fallbackPreset": "bells",
+      "fallbackDurationSec": 2.0
+    },
+    {
+      "id": "ho-ho-ho",
+      "title": "Santa Ho Ho Ho",
+      "subtitle": "Festive entrance",
+      "category": "Christmas",
+      "src": "/audio/santa-ho-ho-ho.mp3",
+      "hotkey": "W",
+      "accentColor": "red",
+      "icon": "Gift",
+      "defaultVolume": 0.9,
+      "fallbackPreset": "chime",
+      "fallbackDurationSec": 2.2
+    },
+    {
+      "id": "festive-chime",
+      "title": "Snowflake Chime",
+      "subtitle": "Gift reveal transition",
+      "category": "Christmas",
+      "src": "/audio/snowflake-chime.mp3",
+      "hotkey": "E",
+      "accentColor": "violet",
+      "icon": "Snowflake",
+      "defaultVolume": 0.85,
+      "fallbackPreset": "chime",
+      "fallbackDurationSec": 1.9
+    }
+  ],
+  "intermissionTracks": [
+    {
+      "id": "christmas-lofi",
+      "title": "Christmas Aesthetic Lo-Fi",
+      "artist": "Holiday Chill Beats",
+      "category": "Christmas",
+      "type": "audio",
+      "src": "/audio/christmas-aesthetic-lofi.mp3",
+      "defaultVolume": 0.85,
+      "durationHintSec": 195,
+      "cues": [
+        { "label": "Warm Intro", "time": 0 },
+        { "label": "Chorus", "time": 42 },
+        { "label": "Beat Drop", "time": 75 },
+        { "label": "Calm Outro", "time": 150 }
+      ]
+    },
+    {
+      "id": "cozy-fireplace-carols",
+      "title": "Cozy Fireplace & Carols",
+      "artist": "Winter Lounge Ambience",
+      "category": "Christmas",
+      "type": "video",
+      "src": "/video/cozy-fireplace-carols.mp4",
+      "defaultVolume": 0.8,
+      "durationHintSec": 240,
+      "cues": [
+        { "label": "Crackling Fire", "time": 0 },
+        { "label": "Acoustic Carols", "time": 55 },
+        { "label": "Piano Bridge", "time": 128 },
+        { "label": "Soft Fade", "time": 205 }
+      ]
+    },
+    {
+      "id": "party-intermission-visual",
+      "title": "Party Intermission Visual",
+      "artist": "TV Loop Backdrop",
+      "category": "General",
+      "type": "video",
+      "src": "/video/party-intermission-visual.mp4",
+      "defaultVolume": 0.75,
+      "durationHintSec": 180,
+      "cues": [
+        { "label": "Opening Glow", "time": 0 },
+        { "label": "Upbeat Groove", "time": 38 },
+        { "label": "Peak Energy", "time": 92 },
+        { "label": "Countdown Reset", "time": 148 }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,903 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import type {
+  ActiveSfxState,
+  ChannelMode,
+  IntermissionTrack,
+  SoundPadItem,
+  ToastMessage,
+} from "@/types/audio";
+import { clamp, describeMissingMediaPath } from "@/utils/format";
+import {
+  playFallbackSynth,
+  unlockWebAudio,
+  type FallbackPlaybackHandle,
+} from "@/utils/fallbackSynth";
+
+const STORAGE_KEYS = {
+  channelMode: "soundboard:channelMode",
+  sfxVolume: "soundboard:sfxVolume",
+  playerVolume: "soundboard:playerVolume",
+  fallbackSynth: "soundboard:fallbackSynth",
+};
+
+const DUCK_LEVEL = 0.25;
+const DUCK_DOWN_MS = 140;
+const DUCK_UP_MS = 380;
+const FADE_OUT_MS = 1500;
+
+interface UseAudioEngineParams {
+  sfxPads: SoundPadItem[];
+  visibleSfxPads: SoundPadItem[];
+  tracks: IntermissionTrack[];
+  onToast: (toast: Omit<ToastMessage, "id">) => void;
+}
+
+export function useAudioEngine({
+  sfxPads,
+  visibleSfxPads,
+  tracks,
+  onToast,
+}: UseAudioEngineParams) {
+  // Channel & volume settings
+  const [channelMode, setChannelModeState] = useState<ChannelMode>("auto-duck");
+  const [sfxVolume, setSfxVolumeState] = useState<number>(0.85);
+  const [playerVolume, setPlayerVolumeState] = useState<number>(0.75);
+  const [fallbackSynthEnabled, setFallbackSynthEnabledState] =
+    useState<boolean>(true);
+
+  // Active SFX state
+  const [activeSfx, setActiveSfx] = useState<ActiveSfxState | null>(null);
+
+  // Intermission Player state
+  const [currentTrackIndex, setCurrentTrackIndex] = useState<number>(0);
+  const [isPlayerPlaying, setIsPlayerPlaying] = useState<boolean>(false);
+  const [isPlayerDucked, setIsPlayerDucked] = useState<boolean>(false);
+  const [isFadingOut, setIsFadingOut] = useState<boolean>(false);
+  const [playerCurrentTime, setPlayerCurrentTime] = useState<number>(0);
+  const [playerDuration, setPlayerDuration] = useState<number>(0);
+  const [playerError, setPlayerError] = useState<string | null>(null);
+  const [loopTrack, setLoopTrack] = useState<boolean>(false);
+  const [loopPlaylist, setLoopPlaylist] = useState<boolean>(true);
+  const [autoNext, setAutoNext] = useState<boolean>(true);
+
+  // Refs for real-time audio engine control without stale closures
+  const mediaRef = useRef<HTMLVideoElement | null>(null);
+  const sfxCacheRef = useRef<Map<string, HTMLAudioElement>>(new Map());
+  const failedSrcRef = useRef<Set<string>>(new Set());
+  const activeAudioElRef = useRef<HTMLAudioElement | null>(null);
+  const activeAudioPadRef = useRef<SoundPadItem | null>(null);
+  const activeFallbackRef = useRef<FallbackPlaybackHandle | null>(null);
+  const sfxRafRef = useRef<number | null>(null);
+  const sfxPlayTokenRef = useRef<number>(0);
+
+  const duckMultiplierRef = useRef<number>(1);
+  const duckRafRef = useRef<number | null>(null);
+  const fadeMultiplierRef = useRef<number>(1);
+  const fadeRafRef = useRef<number | null>(null);
+
+  const channelModeRef = useRef(channelMode);
+  const sfxVolumeRef = useRef(sfxVolume);
+  const playerVolumeRef = useRef(playerVolume);
+  const fallbackSynthRef = useRef(fallbackSynthEnabled);
+  const tracksRef = useRef(tracks);
+  const currentTrackIndexRef = useRef(currentTrackIndex);
+  const loopTrackRef = useRef(loopTrack);
+  const loopPlaylistRef = useRef(loopPlaylist);
+  const autoNextRef = useRef(autoNext);
+  const visiblePadsRef = useRef(visibleSfxPads);
+  const pendingAutoPlayRef = useRef(false);
+  const pendingSeekRef = useRef<number | null>(null);
+  const onToastRef = useRef(onToast);
+
+  channelModeRef.current = channelMode;
+  sfxVolumeRef.current = sfxVolume;
+  playerVolumeRef.current = playerVolume;
+  fallbackSynthRef.current = fallbackSynthEnabled;
+  tracksRef.current = tracks;
+  currentTrackIndexRef.current = currentTrackIndex;
+  loopTrackRef.current = loopTrack;
+  loopPlaylistRef.current = loopPlaylist;
+  autoNextRef.current = autoNext;
+  visiblePadsRef.current = visibleSfxPads;
+  onToastRef.current = onToast;
+
+  const currentTrack: IntermissionTrack | null =
+    tracks[currentTrackIndex] ?? tracks[0] ?? null;
+
+  // Keep index valid if temporary tracks are removed
+  useEffect(() => {
+    if (tracks.length > 0 && currentTrackIndex >= tracks.length) {
+      setCurrentTrackIndex(tracks.length - 1);
+    }
+  }, [tracks.length, currentTrackIndex]);
+
+  // Restore saved preferences from localStorage
+  useEffect(() => {
+    try {
+      const savedMode = localStorage.getItem(STORAGE_KEYS.channelMode);
+      if (savedMode === "auto-duck" || savedMode === "strict-cut") {
+        setChannelModeState(savedMode);
+      }
+      const savedSfxVol = localStorage.getItem(STORAGE_KEYS.sfxVolume);
+      if (savedSfxVol !== null) {
+        const parsed = Number.parseFloat(savedSfxVol);
+        if (Number.isFinite(parsed)) setSfxVolumeState(clamp(parsed, 0, 1));
+      }
+      const savedPlayerVol = localStorage.getItem(STORAGE_KEYS.playerVolume);
+      if (savedPlayerVol !== null) {
+        const parsed = Number.parseFloat(savedPlayerVol);
+        if (Number.isFinite(parsed)) setPlayerVolumeState(clamp(parsed, 0, 1));
+      }
+      const savedFallback = localStorage.getItem(STORAGE_KEYS.fallbackSynth);
+      if (savedFallback === "true" || savedFallback === "false") {
+        setFallbackSynthEnabledState(savedFallback === "true");
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+  }, []);
+
+  const applyPlayerVolume = useCallback(() => {
+    const mediaEl = mediaRef.current;
+    if (!mediaEl) return;
+    const track =
+      tracksRef.current[currentTrackIndexRef.current] ?? tracksRef.current[0];
+    const itemGain = track?.defaultVolume ?? 1;
+    const effective = clamp(
+      playerVolumeRef.current *
+        itemGain *
+        duckMultiplierRef.current *
+        fadeMultiplierRef.current,
+      0,
+      1
+    );
+    mediaEl.volume = effective;
+  }, []);
+
+  const cancelDuckAnimation = useCallback(() => {
+    if (duckRafRef.current !== null) {
+      cancelAnimationFrame(duckRafRef.current);
+      duckRafRef.current = null;
+    }
+  }, []);
+
+  const cancelFadeAnimation = useCallback(() => {
+    if (fadeRafRef.current !== null) {
+      cancelAnimationFrame(fadeRafRef.current);
+      fadeRafRef.current = null;
+    }
+    fadeMultiplierRef.current = 1;
+    setIsFadingOut(false);
+  }, []);
+
+  const animateDuck = useCallback(
+    (target: number, durationMs: number) => {
+      cancelDuckAnimation();
+      const startVal = duckMultiplierRef.current;
+      if (Math.abs(startVal - target) < 0.005 || durationMs <= 0) {
+        duckMultiplierRef.current = target;
+        applyPlayerVolume();
+        setIsPlayerDucked(target < 0.95);
+        return;
+      }
+
+      const startTime = performance.now();
+      setIsPlayerDucked(target < 0.95);
+
+      const step = (now: number) => {
+        const t = clamp((now - startTime) / durationMs, 0, 1);
+        // Smooth cubic ease-out
+        const eased = 1 - Math.pow(1 - t, 3);
+        duckMultiplierRef.current = startVal + (target - startVal) * eased;
+        applyPlayerVolume();
+        if (t < 1) {
+          duckRafRef.current = requestAnimationFrame(step);
+        } else {
+          duckMultiplierRef.current = target;
+          duckRafRef.current = null;
+          applyPlayerVolume();
+        }
+      };
+
+      duckRafRef.current = requestAnimationFrame(step);
+    },
+    [applyPlayerVolume, cancelDuckAnimation]
+  );
+
+  // Persist setters & update live audio gain immediately
+  const setChannelMode = useCallback((mode: ChannelMode) => {
+    setChannelModeState(mode);
+    try {
+      localStorage.setItem(STORAGE_KEYS.channelMode, mode);
+    } catch {
+      // Ignore
+    }
+  }, []);
+
+  const setSfxVolume = useCallback((vol: number) => {
+    const clamped = clamp(vol, 0, 1);
+    setSfxVolumeState(clamped);
+    sfxVolumeRef.current = clamped;
+    try {
+      localStorage.setItem(STORAGE_KEYS.sfxVolume, String(clamped));
+    } catch {
+      // Ignore
+    }
+    const itemGain = activeAudioPadRef.current?.defaultVolume ?? 1;
+    if (activeAudioElRef.current) {
+      activeAudioElRef.current.volume = clamp(clamped * itemGain, 0, 1);
+    }
+    if (activeFallbackRef.current) {
+      activeFallbackRef.current.setVolume(clamp(clamped * itemGain, 0, 1));
+    }
+  }, []);
+
+  const setPlayerVolume = useCallback(
+    (vol: number) => {
+      const clamped = clamp(vol, 0, 1);
+      setPlayerVolumeState(clamped);
+      playerVolumeRef.current = clamped;
+      try {
+        localStorage.setItem(STORAGE_KEYS.playerVolume, String(clamped));
+      } catch {
+        // Ignore
+      }
+      applyPlayerVolume();
+    },
+    [applyPlayerVolume]
+  );
+
+  const setFallbackSynthEnabled = useCallback((enabled: boolean) => {
+    setFallbackSynthEnabledState(enabled);
+    fallbackSynthRef.current = enabled;
+    try {
+      localStorage.setItem(STORAGE_KEYS.fallbackSynth, String(enabled));
+    } catch {
+      // Ignore
+    }
+  }, []);
+
+  // Preload SFX audio elements & unlock audio on first user gesture
+  useEffect(() => {
+    const cache = sfxCacheRef.current;
+    for (const pad of sfxPads) {
+      if (!cache.has(pad.id)) {
+        const audio = new Audio();
+        audio.preload = "auto";
+        audio.src = pad.src;
+        audio.addEventListener("error", () => {
+          failedSrcRef.current.add(pad.src);
+        });
+        cache.set(pad.id, audio);
+      }
+    }
+
+    const handleFirstGesture = () => {
+      unlockWebAudio();
+      // Gently warm up preloading for pads not marked failed
+      cache.forEach((audio, id) => {
+        const pad = sfxPads.find((p) => p.id === id);
+        if (pad && !failedSrcRef.current.has(pad.src) && audio.readyState === 0) {
+          try {
+            audio.load();
+          } catch {
+            // Ignore browser preload restrictions
+          }
+        }
+      });
+    };
+
+    window.addEventListener("pointerdown", handleFirstGesture, { once: true });
+    window.addEventListener("keydown", handleFirstGesture, { once: true });
+
+    return () => {
+      window.removeEventListener("pointerdown", handleFirstGesture);
+      window.removeEventListener("keydown", handleFirstGesture);
+    };
+  }, [sfxPads]);
+
+  const stopSfxInternal = useCallback(
+    (options: { restoreDuck: boolean }) => {
+      if (sfxRafRef.current !== null) {
+        cancelAnimationFrame(sfxRafRef.current);
+        sfxRafRef.current = null;
+      }
+
+      if (activeAudioElRef.current) {
+        try {
+          activeAudioElRef.current.pause();
+          activeAudioElRef.current.currentTime = 0;
+          activeAudioElRef.current.onended = null;
+        } catch {
+          // Ignore
+        }
+        activeAudioElRef.current = null;
+      }
+
+      if (activeFallbackRef.current) {
+        activeFallbackRef.current.stop();
+        activeFallbackRef.current = null;
+      }
+
+      activeAudioPadRef.current = null;
+      setActiveSfx(null);
+
+      if (options.restoreDuck) {
+        animateDuck(1, DUCK_UP_MS);
+      }
+    },
+    [animateDuck]
+  );
+
+  const triggerFallbackForPad = useCallback(
+    (pad: SoundPadItem, token: number, effectiveVol: number) => {
+      const missingPath = describeMissingMediaPath(pad.src);
+      onToastRef.current({
+        title: `Missing audio for "${pad.title}"`,
+        detail: pad.src.startsWith("/")
+          ? `Add your file at ${missingPath}${
+              fallbackSynthRef.current ? " · Playing demo synth" : ""
+            }`
+          : `Could not load ${missingPath}${
+              fallbackSynthRef.current ? " · Playing demo synth" : ""
+            }`,
+        tone: "warning",
+      });
+
+      if (!fallbackSynthRef.current) {
+        if (sfxPlayTokenRef.current === token) {
+          stopSfxInternal({ restoreDuck: true });
+        }
+        return;
+      }
+
+      const duration = pad.fallbackDurationSec ?? 1.8;
+      const handle = playFallbackSynth(
+        pad.fallbackPreset ?? "chime",
+        duration,
+        effectiveVol
+      );
+      activeFallbackRef.current = handle;
+      activeAudioPadRef.current = pad;
+
+      const startedAt = performance.now();
+      setActiveSfx({
+        id: pad.id,
+        title: pad.title,
+        currentTime: 0,
+        duration: handle.durationSec,
+        progress: 0,
+        isFallback: true,
+      });
+
+      const tick = (now: number) => {
+        if (sfxPlayTokenRef.current !== token) return;
+        const elapsed = (now - startedAt) / 1000;
+        if (elapsed >= handle.durationSec) {
+          stopSfxInternal({ restoreDuck: true });
+          return;
+        }
+        setActiveSfx({
+          id: pad.id,
+          title: pad.title,
+          currentTime: elapsed,
+          duration: handle.durationSec,
+          progress: clamp(elapsed / handle.durationSec, 0, 1),
+          isFallback: true,
+        });
+        sfxRafRef.current = requestAnimationFrame(tick);
+      };
+
+      sfxRafRef.current = requestAnimationFrame(tick);
+    },
+    [stopSfxInternal]
+  );
+
+  const playSfx = useCallback(
+    (pad: SoundPadItem) => {
+      // Tactile haptic feedback on supported mobile devices (Android)
+      if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+        try {
+          navigator.vibrate(10);
+        } catch {
+          // Fail silently
+        }
+      }
+
+      unlockWebAudio();
+
+      const token = ++sfxPlayTokenRef.current;
+
+      // Single-channel override: stop previous SFX without bouncing duck back up
+      stopSfxInternal({ restoreDuck: false });
+
+      // Apply dual-channel behavior to Intermission Player
+      const mediaEl = mediaRef.current;
+      if (channelModeRef.current === "strict-cut") {
+        cancelFadeAnimation();
+        if (mediaEl && !mediaEl.paused) {
+          mediaEl.pause();
+          setIsPlayerPlaying(false);
+        }
+        duckMultiplierRef.current = 1;
+        setIsPlayerDucked(false);
+        applyPlayerVolume();
+      } else if (mediaEl && !mediaEl.paused) {
+        animateDuck(DUCK_LEVEL, DUCK_DOWN_MS);
+      }
+
+      const effectiveVol = clamp(
+        sfxVolumeRef.current * (pad.defaultVolume ?? 1),
+        0,
+        1
+      );
+
+      // If we already know this file is missing, immediately run graceful fallback
+      if (failedSrcRef.current.has(pad.src)) {
+        triggerFallbackForPad(pad, token, effectiveVol);
+        return;
+      }
+
+      let audio = sfxCacheRef.current.get(pad.id);
+      if (!audio) {
+        audio = new Audio(pad.src);
+        audio.preload = "auto";
+        sfxCacheRef.current.set(pad.id, audio);
+      } else if (audio.src && !audio.src.endsWith(pad.src)) {
+        audio.src = pad.src;
+      }
+
+      audio.currentTime = 0;
+      audio.volume = effectiveVol;
+      activeAudioElRef.current = audio;
+      activeAudioPadRef.current = pad;
+
+      audio.onended = () => {
+        if (sfxPlayTokenRef.current !== token) return;
+        stopSfxInternal({ restoreDuck: true });
+      };
+
+      const startProgressLoop = (el: HTMLAudioElement) => {
+        const tick = () => {
+          if (sfxPlayTokenRef.current !== token) return;
+          if (el.paused || el.ended) return;
+          const dur =
+            Number.isFinite(el.duration) && el.duration > 0
+              ? el.duration
+              : pad.fallbackDurationSec ?? 1;
+          const cur = el.currentTime || 0;
+          setActiveSfx({
+            id: pad.id,
+            title: pad.title,
+            currentTime: cur,
+            duration: dur,
+            progress: clamp(cur / dur, 0, 1),
+            isFallback: false,
+          });
+          sfxRafRef.current = requestAnimationFrame(tick);
+        };
+        sfxRafRef.current = requestAnimationFrame(tick);
+      };
+
+      const playPromise = audio.play();
+      if (playPromise !== undefined) {
+        playPromise
+          .then(() => {
+            if (sfxPlayTokenRef.current !== token) {
+              audio?.pause();
+              return;
+            }
+            const dur =
+              Number.isFinite(audio.duration) && audio.duration > 0
+                ? audio.duration
+                : pad.fallbackDurationSec ?? 1;
+            setActiveSfx({
+              id: pad.id,
+              title: pad.title,
+              currentTime: 0,
+              duration: dur,
+              progress: 0,
+              isFallback: false,
+            });
+            startProgressLoop(audio);
+          })
+          .catch((err: unknown) => {
+            if (sfxPlayTokenRef.current !== token) return;
+            const errName =
+              err instanceof DOMException ? err.name : (err as Error)?.name;
+            if (errName === "AbortError") {
+              return;
+            }
+            failedSrcRef.current.add(pad.src);
+            triggerFallbackForPad(pad, token, effectiveVol);
+          });
+      }
+    },
+    [
+      animateDuck,
+      applyPlayerVolume,
+      cancelFadeAnimation,
+      stopSfxInternal,
+      triggerFallbackForPad,
+    ]
+  );
+
+  // Intermission Player controls
+  const playIntermission = useCallback(async () => {
+    const mediaEl = mediaRef.current;
+    const track =
+      tracksRef.current[currentTrackIndexRef.current] ?? tracksRef.current[0];
+    if (!mediaEl || !track) return;
+
+    unlockWebAudio();
+    cancelFadeAnimation();
+    setPlayerError(null);
+    applyPlayerVolume();
+
+    try {
+      await mediaEl.play();
+      setIsPlayerPlaying(true);
+    } catch (err: unknown) {
+      const errName =
+        err instanceof DOMException ? err.name : (err as Error)?.name;
+      if (errName === "AbortError") return;
+      setIsPlayerPlaying(false);
+      const missingPath = describeMissingMediaPath(track.src);
+      setPlayerError(missingPath);
+      onToastRef.current({
+        title: `Couldn't load "${track.title}"`,
+        detail: track.src.startsWith("/")
+          ? `Add file at ${missingPath} or drop a local file into the player.`
+          : `Check stream URL or drop a local file into the player.`,
+        tone: "warning",
+      });
+    }
+  }, [applyPlayerVolume, cancelFadeAnimation]);
+
+  const pauseIntermission = useCallback(() => {
+    cancelFadeAnimation();
+    const mediaEl = mediaRef.current;
+    if (mediaEl && !mediaEl.paused) {
+      mediaEl.pause();
+    }
+    setIsPlayerPlaying(false);
+  }, [cancelFadeAnimation]);
+
+  const togglePlayIntermission = useCallback(() => {
+    const mediaEl = mediaRef.current;
+    if (!mediaEl) return;
+    if (mediaEl.paused) {
+      void playIntermission();
+    } else {
+      pauseIntermission();
+    }
+  }, [pauseIntermission, playIntermission]);
+
+  const seekIntermission = useCallback(
+    (targetSeconds: number, autoStart = false) => {
+      const mediaEl = mediaRef.current;
+      if (!mediaEl) return;
+      const track =
+        tracksRef.current[currentTrackIndexRef.current] ?? tracksRef.current[0];
+      const maxDur =
+        Number.isFinite(mediaEl.duration) && mediaEl.duration > 0
+          ? mediaEl.duration
+          : track?.durationHintSec ?? 0;
+      const clamped =
+        maxDur > 0 ? clamp(targetSeconds, 0, maxDur) : Math.max(0, targetSeconds);
+
+      try {
+        if (mediaEl.readyState >= 1) {
+          mediaEl.currentTime = clamped;
+          pendingSeekRef.current = null;
+        } else {
+          pendingSeekRef.current = clamped;
+        }
+      } catch {
+        pendingSeekRef.current = clamped;
+      }
+      setPlayerCurrentTime(clamped);
+
+      if (autoStart && mediaEl.paused) {
+        void playIntermission();
+      }
+    },
+    [playIntermission]
+  );
+
+  const skipIntermissionBy = useCallback(
+    (deltaSeconds: number) => {
+      const mediaEl = mediaRef.current;
+      const base = mediaEl ? mediaEl.currentTime : playerCurrentTime;
+      seekIntermission(base + deltaSeconds, false);
+    },
+    [playerCurrentTime, seekIntermission]
+  );
+
+  const selectTrack = useCallback(
+    (index: number, autoStart = false) => {
+      if (index < 0 || index >= tracksRef.current.length) return;
+      cancelFadeAnimation();
+      setPlayerError(null);
+      setPlayerCurrentTime(0);
+      setPlayerDuration(tracksRef.current[index]?.durationHintSec ?? 0);
+      pendingAutoPlayRef.current = autoStart;
+      setCurrentTrackIndex(index);
+      if (!autoStart) {
+        const mediaEl = mediaRef.current;
+        if (mediaEl && !mediaEl.paused) {
+          mediaEl.pause();
+        }
+        setIsPlayerPlaying(false);
+      }
+    },
+    [cancelFadeAnimation]
+  );
+
+  const fadeOutPlayer = useCallback(
+    (durationMs = FADE_OUT_MS) => {
+      const mediaEl = mediaRef.current;
+      if (!mediaEl || mediaEl.paused) {
+        cancelFadeAnimation();
+        return;
+      }
+
+      if (fadeRafRef.current !== null) {
+        cancelAnimationFrame(fadeRafRef.current);
+      }
+
+      setIsFadingOut(true);
+      const startMultiplier = fadeMultiplierRef.current;
+      const startTime = performance.now();
+
+      const step = (now: number) => {
+        const t = clamp((now - startTime) / durationMs, 0, 1);
+        // Smooth ease-out curve to 0
+        fadeMultiplierRef.current = startMultiplier * Math.pow(1 - t, 1.8);
+        applyPlayerVolume();
+
+        if (t < 1 && !mediaEl.paused) {
+          fadeRafRef.current = requestAnimationFrame(step);
+        } else {
+          fadeRafRef.current = null;
+          mediaEl.pause();
+          setIsPlayerPlaying(false);
+          fadeMultiplierRef.current = 1;
+          setIsFadingOut(false);
+          applyPlayerVolume();
+        }
+      };
+
+      fadeRafRef.current = requestAnimationFrame(step);
+    },
+    [applyPlayerVolume, cancelFadeAnimation]
+  );
+
+  // Instant Panic Stop All
+  const stopAll = useCallback(() => {
+    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+      try {
+        navigator.vibrate([15, 25, 15]);
+      } catch {
+        // Ignore
+      }
+    }
+
+    sfxPlayTokenRef.current += 1;
+    stopSfxInternal({ restoreDuck: false });
+    cancelDuckAnimation();
+    cancelFadeAnimation();
+    duckMultiplierRef.current = 1;
+    setIsPlayerDucked(false);
+
+    const mediaEl = mediaRef.current;
+    if (mediaEl) {
+      mediaEl.pause();
+    }
+    setIsPlayerPlaying(false);
+    applyPlayerVolume();
+  }, [
+    applyPlayerVolume,
+    cancelDuckAnimation,
+    cancelFadeAnimation,
+    stopSfxInternal,
+  ]);
+
+  // Sync media element when track changes
+  useEffect(() => {
+    const mediaEl = mediaRef.current;
+    if (!mediaEl || !currentTrack) return;
+
+    setPlayerError(null);
+    setPlayerCurrentTime(0);
+    setPlayerDuration(currentTrack.durationHintSec ?? 0);
+    applyPlayerVolume();
+
+    if (pendingAutoPlayRef.current) {
+      pendingAutoPlayRef.current = false;
+      // Load new src and start playing
+      mediaEl.load();
+      void playIntermission();
+    }
+  }, [currentTrack, applyPlayerVolume, playIntermission]);
+
+  // Attach media element event listeners
+  const handleMediaTimeUpdate = useCallback(() => {
+    const mediaEl = mediaRef.current;
+    if (!mediaEl) return;
+    setPlayerCurrentTime(mediaEl.currentTime || 0);
+  }, []);
+
+  const handleMediaLoadedMetadata = useCallback(() => {
+    const mediaEl = mediaRef.current;
+    if (!mediaEl) return;
+    setPlayerError(null);
+    if (Number.isFinite(mediaEl.duration) && mediaEl.duration > 0) {
+      setPlayerDuration(mediaEl.duration);
+    }
+    if (pendingSeekRef.current !== null) {
+      const target =
+        Number.isFinite(mediaEl.duration) && mediaEl.duration > 0
+          ? clamp(pendingSeekRef.current, 0, mediaEl.duration)
+          : pendingSeekRef.current;
+      try {
+        mediaEl.currentTime = target;
+        setPlayerCurrentTime(target);
+      } catch {
+        // Ignore seek errors
+      }
+      pendingSeekRef.current = null;
+    }
+    applyPlayerVolume();
+  }, [applyPlayerVolume]);
+
+  const handleMediaPlay = useCallback(() => {
+    setIsPlayerPlaying(true);
+    setPlayerError(null);
+    applyPlayerVolume();
+  }, [applyPlayerVolume]);
+
+  const handleMediaPause = useCallback(() => {
+    setIsPlayerPlaying(false);
+  }, []);
+
+  const handleMediaEnded = useCallback(() => {
+    const mediaEl = mediaRef.current;
+    if (!mediaEl) return;
+
+    if (loopTrackRef.current) {
+      mediaEl.currentTime = 0;
+      void playIntermission();
+      return;
+    }
+
+    const total = tracksRef.current.length;
+    const idx = currentTrackIndexRef.current;
+
+    if (autoNextRef.current) {
+      if (idx + 1 < total) {
+        selectTrack(idx + 1, true);
+        return;
+      }
+      if (loopPlaylistRef.current && total > 0) {
+        selectTrack(0, true);
+        return;
+      }
+    } else if (loopPlaylistRef.current && total > 0) {
+      selectTrack((idx + 1) % total, true);
+      return;
+    }
+
+    setIsPlayerPlaying(false);
+  }, [playIntermission, selectTrack]);
+
+  const handleMediaError = useCallback(() => {
+    const track =
+      tracksRef.current[currentTrackIndexRef.current] ?? tracksRef.current[0];
+    setIsPlayerPlaying(false);
+    if (track) {
+      setPlayerError(describeMissingMediaPath(track.src));
+    }
+  }, []);
+
+  // Keyboard shortcuts (desktop/laptop): hotkeys for visible SFX, Space for player, Esc for Stop All
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (e.key === "Escape") {
+        e.preventDefault();
+        stopAll();
+        return;
+      }
+
+      if (e.code === "Space" || e.key === " ") {
+        e.preventDefault();
+        togglePlayIntermission();
+        return;
+      }
+
+      if (e.repeat) return;
+
+      const normalized = e.key.toUpperCase();
+      const matchedPad = visiblePadsRef.current.find(
+        (p) => p.hotkey && p.hotkey.toUpperCase() === normalized
+      );
+      if (matchedPad) {
+        e.preventDefault();
+        playSfx(matchedPad);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [playSfx, stopAll, togglePlayIntermission]);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (sfxRafRef.current !== null) cancelAnimationFrame(sfxRafRef.current);
+      if (duckRafRef.current !== null) cancelAnimationFrame(duckRafRef.current);
+      if (fadeRafRef.current !== null) cancelAnimationFrame(fadeRafRef.current);
+      if (activeFallbackRef.current) activeFallbackRef.current.stop();
+      if (activeAudioElRef.current) activeAudioElRef.current.pause();
+    };
+  }, []);
+
+  return {
+    mediaRef,
+    channelMode,
+    setChannelMode,
+    sfxVolume,
+    setSfxVolume,
+    playerVolume,
+    setPlayerVolume,
+    fallbackSynthEnabled,
+    setFallbackSynthEnabled,
+    activeSfx,
+    playSfx,
+    currentTrack,
+    currentTrackIndex,
+    selectTrack,
+    isPlayerPlaying,
+    isPlayerDucked,
+    isFadingOut,
+    playerCurrentTime,
+    playerDuration,
+    playerError,
+    playIntermission,
+    pauseIntermission,
+    togglePlayIntermission,
+    seekIntermission,
+    skipIntermissionBy,
+    fadeOutPlayer,
+    stopAll,
+    loopTrack,
+    setLoopTrack,
+    loopPlaylist,
+    setLoopPlaylist,
+    autoNext,
+    setAutoNext,
+    mediaEventHandlers: {
+      onTimeUpdate: handleMediaTimeUpdate,
+      onLoadedMetadata: handleMediaLoadedMetadata,
+      onPlay: handleMediaPlay,
+      onPause: handleMediaPause,
+      onEnded: handleMediaEnded,
+      onError: handleMediaError,
+    },
+  };
+}
