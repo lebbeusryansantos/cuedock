@@ -79,7 +79,8 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
     setIsDark(currentlyDark);
   }, []);
 
-  // Dismiss the floating iPad/mobile Quick-Deck sheet cleanly on Esc (before global Stop All)
+  // Dismiss the floating mobile Quick-Deck sheet cleanly on Esc (before global Stop All)
+  // and auto-close if viewport widens past 720px (e.g. rotating iPad out of narrow Split View)
   useEffect(() => {
     if (!deckSheetOpen) return;
     const handleSheetEsc = (e: KeyboardEvent) => {
@@ -89,8 +90,16 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
         setDeckSheetOpen(false);
       }
     };
+    const mq = window.matchMedia("(min-width: 720px)");
+    const handleResize = (e: MediaQueryListEvent) => {
+      if (e.matches) setDeckSheetOpen(false);
+    };
     window.addEventListener("keydown", handleSheetEsc, true);
-    return () => window.removeEventListener("keydown", handleSheetEsc, true);
+    mq.addEventListener("change", handleResize);
+    return () => {
+      window.removeEventListener("keydown", handleSheetEsc, true);
+      mq.removeEventListener("change", handleResize);
+    };
   }, [deckSheetOpen]);
 
   const toggleTheme = useCallback(() => {
@@ -238,7 +247,7 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
   };
 
   return (
-    <div className="console-chassis relative flex min-h-dvh flex-col overflow-x-clip">
+    <div className="console-chassis relative flex min-h-dvh flex-col overflow-x-clip min-[720px]:h-[100dvh] min-[720px]:overflow-hidden">
       {/* Subtle Reactive Ambient Top Lighting */}
       <div
         aria-hidden="true"
@@ -278,15 +287,18 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
       />
 
       {/* Main Responsive Console Workspace
-          - Phone (<640px): Soundboard front-and-center with flush 2+1 Bento groups + floating Quick-Deck pill
-          - iPad Portrait (640px–1023px): Symmetrical 3-column Launchpad rows + floating Quick-Deck pill
-          - iPad Landscape & Desktop (1024px+): Unified two-pane console (3-column pads + Audio Queue deck) */}
-      <main className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col gap-5 px-3 pb-36 pt-3.5 sm:px-5 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-5 lg:pb-28 lg:pt-5 xl:grid-cols-[minmax(0,1fr)_400px] xl:gap-6">
-        {/* Left Pane: Backlit DJ Launchpad Grid */}
-        <section aria-label="Soundboard pads" className="min-w-0">
+          - Phone (<720px): Soundboard front-and-center with flush 2+1 Bento groups + floating Quick-Deck pill
+          - iPad Portrait (720px–1023px): Locked 100dvh split console — ONLY left 1x1 SFX pane scrolls; right Audio Queue stays pinned
+          - iPad Landscape & Desktop (1024px+): Locked 100dvh two-pane console — 3-col SFX pads left + pinned Audio Queue right */}
+      <main className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col gap-5 px-3 pb-36 pt-3.5 sm:px-5 min-[720px]:grid min-[720px]:min-h-0 min-[720px]:grid-cols-[minmax(0,1fr)_340px] min-[720px]:gap-4 min-[720px]:overflow-hidden min-[720px]:pb-0 min-[720px]:pt-4 md:grid-cols-[minmax(0,1fr)_360px] lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-5 xl:grid-cols-[minmax(0,1fr)_400px] xl:gap-6">
+        {/* Left Pane: Backlit DJ Launchpad Grid (ONLY independently scrollable pane on 720px+) */}
+        <section
+          aria-label="Soundboard pads"
+          className="console-scroll min-w-0 min-[720px]:h-full min-[720px]:min-h-0 min-[720px]:overflow-y-auto min-[720px]:overscroll-y-contain min-[720px]:pr-1.5 min-[720px]:pb-6"
+        >
           {/* Category Filter Pills + Compact Search Bar */}
-          <div className="mb-3.5 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 [scrollbar-width:none]">
+          <div className="mb-3.5 flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 [scrollbar-width:none]">
               {categories.map((category) => {
                 const active = selectedCategory === category;
                 return (
@@ -308,7 +320,7 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
             </div>
 
             {/* Compact Search */}
-            <div className="relative w-full shrink-0 sm:w-52">
+            <div className="relative w-full shrink-0 lg:w-52">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
               <input
                 type="search"
@@ -355,7 +367,7 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
+                      <div className="grid grid-cols-2 gap-2.5 min-[720px]:grid-cols-1 lg:grid-cols-3 lg:gap-3">
                         {group.pads.map((pad, idx) => (
                           <SoundPad
                             key={pad.id}
@@ -396,7 +408,7 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
+                    <div className="grid grid-cols-2 gap-2.5 min-[720px]:grid-cols-1 lg:grid-cols-3 lg:gap-3">
                       {specialPads.map((pad, idx) => (
                         <SoundPad
                           key={pad.id}
@@ -416,7 +428,7 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
                 )}
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
+              <div className="grid grid-cols-2 gap-2.5 min-[720px]:grid-cols-1 lg:grid-cols-3 lg:gap-3">
                 {visiblePads.map((pad, idx) => (
                   <SoundPad
                     key={pad.id}
@@ -455,15 +467,15 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
           )}
         </section>
 
-        {/* Right Pane: Persistent Audio Queue Console (Desktop & iPad Landscape lg+) */}
-        <aside className="hidden lg:sticky lg:top-20 lg:block">
-          <IntermissionPlayer {...intermissionProps} />
+        {/* Right Pane: Permanently Pinned Audio Queue Console (720px+ iPad Portrait, Landscape & Desktop) */}
+        <aside className="hidden min-[720px]:flex min-[720px]:h-full min-[720px]:min-h-0 min-[720px]:flex-col min-[720px]:overflow-hidden min-[720px]:pb-4">
+          <IntermissionPlayer {...intermissionProps} pinnedLayout />
         </aside>
       </main>
 
-      {/* Floating Quick-Deck Pop-Up Trigger for iPad Portrait & Phones (< 1024px) */}
+      {/* Floating Quick-Deck Pop-Up Trigger for Phones ONLY (< 720px) */}
       {!deckSheetOpen && (
-        <div className="fixed right-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 sm:right-5 lg:hidden">
+        <div className="fixed right-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 sm:right-5 min-[720px]:hidden">
           <button
             type="button"
             onClick={() => setDeckSheetOpen(true)}
@@ -513,13 +525,13 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
         </div>
       )}
 
-      {/* Frosted-Glass Floating Audio Queue Sheet / Popover (iPad Portrait & Phones < 1024px) */}
+      {/* Frosted-Glass Floating Audio Queue Sheet / Popover (Phones ONLY < 720px) */}
       {deckSheetOpen && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Audio Queue Deck"
-          className="fixed inset-0 z-50 flex flex-col justify-end sm:items-center sm:justify-end lg:hidden"
+          className="fixed inset-0 z-50 flex flex-col justify-end sm:items-center sm:justify-end min-[720px]:hidden"
         >
           {/* Dimmed Frosted Backdrop — tap anywhere outside to dismiss */}
           <div

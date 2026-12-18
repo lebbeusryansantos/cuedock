@@ -38,7 +38,7 @@ export function BottomDock({
   const anythingActive = Boolean(activeSfx) || isPlayerPlaying;
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-zinc-200/85 dark:border-white/[0.08] bg-white/88 dark:bg-[#0b0d14]/88 shadow-[0_-8px_28px_rgba(0,0,0,0.08)] dark:shadow-[0_-10px_32px_rgba(0,0,0,0.55)] backdrop-blur-2xl pb-[max(0.6rem,env(safe-area-inset-bottom))]">
+    <div className="fixed inset-x-0 bottom-0 z-40 shrink-0 border-t border-zinc-200/85 dark:border-white/[0.08] bg-white/88 dark:bg-[#0b0d14]/88 shadow-[0_-8px_28px_rgba(0,0,0,0.08)] dark:shadow-[0_-10px_32px_rgba(0,0,0,0.55)] backdrop-blur-2xl pb-[max(0.6rem,env(safe-area-inset-bottom))] min-[720px]:static min-[720px]:z-30">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-2.5 px-3 pt-2.5 sm:gap-4 sm:px-5">
         {/* Mini Now Playing Status */}
         <div className="flex min-w-0 flex-1 items-center gap-2.5">

@@ -72,7 +72,10 @@ Pure HTML5 `<audio>` deck built for background music, walk-in tracks, and break 
 
 ### Sticky Bottom Dock & Mobile Layout
 - **Sticky Bottom Dock:** Always-visible frosted bar with mini Now Playing status (active SFX + `BG:` track + `Ducked 25%` / `Fading…` pills), quick Play/Pause (`Space`), **`Stop SFX`** (`Backspace` — highlights in amber while an SFX is playing and silences only the SFX channel while leaving background music running), **`Fade 1.5s`**, and the thumb-friendly red **`Stop All`** panic button (`Esc`).
-- **Phone & iPad Responsive Console (`< 1024px`):** Keeps the Soundboard pads front-and-center at all times (symmetrical 3-column rows on iPad `640px+`, and flush `2 + 1` full-width horizontal Bento rows on narrow phones so no orphan gap appears). A floating bottom-right **Quick-Deck pill** right above the Bottom Dock opens a frosted-glass **Audio Queue Sheet** over the soundboard (dismiss via backdrop tap, drag handle, `×`, or `Esc`) without interrupting audio. On iPad Landscape & Desktop (`1024px+`), both panes display side by side.
+- **Responsive Console Across Phones, iPad & Desktop:**
+  - **Phones (`< 720px`):** Soundboard pads stay front-and-center in a flush `2 + 1` horizontal Bento grid (zero orphan gap), with a floating bottom-right **Quick-Deck pill** opening the frosted-glass **Audio Queue Sheet** (dismiss via backdrop tap, drag handle, `×`, or `Esc`) without interrupting audio.
+  - **iPad Portrait (`720px–1023px`):** Locks to `100dvh` with a permanently pinned **Audio Queue** on the right (internally scrolling only its track list) and an independently scrolling **`1×1` single-column** SFX stack on the left.
+  - **iPad Landscape & Desktop (`1024px+`):** Keeps the locked split-console shell with the **3-column** SFX Launchpad (`1–9` core + `0, -, =` special) on the left and the pinned **Audio Queue** on the right.
 
 ---
 

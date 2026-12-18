@@ -86,7 +86,7 @@ export function Header({
   }, [controlsOpen]);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-zinc-200/80 dark:border-white/[0.07] bg-white/80 dark:bg-[#0b0d14]/82 backdrop-blur-2xl">
+    <header className="sticky top-0 z-30 shrink-0 border-b border-zinc-200/80 dark:border-white/[0.07] bg-white/80 dark:bg-[#0b0d14]/82 backdrop-blur-2xl min-[720px]:relative">
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:h-16 sm:px-5">
         {/* Brand / Event Title + Console Status LED */}
         <div className="flex min-w-0 items-center gap-2.5">

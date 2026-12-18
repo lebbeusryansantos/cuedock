@@ -36,8 +36,8 @@ export function SoundPad({
         "pad-cap group relative w-full overflow-hidden rounded-2xl text-left select-none touch-manipulation",
         "border transition-all duration-150 ease-out has-[>button[data-pad-trigger]:active]:scale-[0.97] has-[>button[data-pad-trigger]:active]:brightness-95",
         spanFullMobile
-          ? "col-span-2 min-h-[72px] px-3.5 py-2.5 sm:col-span-1 sm:min-h-[104px] sm:p-3.5"
-          : "min-h-[96px] p-3 sm:min-h-[104px] sm:p-3.5",
+          ? "max-[719px]:col-span-2 min-h-[70px] px-3.5 py-2.5 lg:min-h-[104px] lg:p-3.5"
+          : "min-h-[96px] p-3 min-[720px]:min-h-[68px] min-[720px]:px-3.5 min-[720px]:py-2.5 lg:min-h-[104px] lg:p-3.5",
         isRisky
           ? "bg-gradient-to-b from-amber-50/95 via-white to-rose-50/90 dark:from-[#211518] dark:via-[#16131a] dark:to-[#131017]"
           : "bg-gradient-to-b from-white via-[#fafbfe] to-[#f4f6fa] dark:from-[#181b24] dark:via-[#141720] dark:to-[#10131b]",
@@ -115,14 +115,15 @@ export function SoundPad({
       )}
 
       {/* Responsive Pad Content Grid:
-          - Standard pad: 2-row Launchpad cap
-          - spanFullMobile: compact horizontal Bento bar on <640px, standard 2-row Launchpad cap on sm+ */}
+          - Phone (<720px): 2-row Launchpad cap (or compact horizontal bar when spanFullMobile)
+          - iPad Portrait (720px–1023px): sleek 1x1 horizontal Launchpad strip across all pads
+          - iPad Landscape & Desktop (1024px+): uniform 2-row Launchpad cap in 3-col grid */}
       <div
         className={[
           "pointer-events-none relative z-20 grid h-full",
           spanFullMobile
-            ? "grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 sm:grid-cols-[auto_1fr] sm:grid-rows-[auto_1fr] sm:items-start sm:gap-x-2 sm:gap-y-2.5"
-            : "grid-cols-[auto_1fr] grid-rows-[auto_1fr] items-start gap-x-2 gap-y-2.5",
+            ? "grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 lg:grid-cols-[auto_1fr] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-2 lg:gap-y-2.5"
+            : "grid-cols-[auto_1fr] grid-rows-[auto_1fr] items-start gap-x-2 gap-y-2.5 min-[720px]:grid-cols-[auto_minmax(0,1fr)_auto] min-[720px]:grid-rows-1 min-[720px]:items-center min-[720px]:gap-x-3 min-[720px]:gap-y-0 lg:grid-cols-[auto_1fr] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-2 lg:gap-y-2.5",
         ].join(" ")}
       >
         {/* Cell 1: Backlit Icon Housing */}
@@ -146,7 +147,9 @@ export function SoundPad({
         <div
           className={[
             "row-start-1 flex items-center gap-1.5 justify-self-end",
-            spanFullMobile ? "col-start-3 sm:col-start-2" : "col-start-2",
+            spanFullMobile
+              ? "col-start-3 lg:col-start-2"
+              : "col-start-2 min-[720px]:col-start-3 lg:col-start-2",
           ].join(" ")}
         >
           {!isActive && isRisky && (
@@ -205,8 +208,8 @@ export function SoundPad({
           className={[
             "min-w-0",
             spanFullMobile
-              ? "col-start-2 row-start-1 sm:col-span-2 sm:col-start-1 sm:row-start-2 sm:self-end"
-              : "col-span-2 col-start-1 row-start-2 self-end",
+              ? "col-start-2 row-start-1 lg:col-span-2 lg:col-start-1 lg:row-start-2 lg:self-end"
+              : "col-span-2 col-start-1 row-start-2 self-end min-[720px]:col-span-1 min-[720px]:col-start-2 min-[720px]:row-start-1 min-[720px]:self-center lg:col-span-2 lg:col-start-1 lg:row-start-2 lg:self-end",
           ].join(" ")}
         >
           <div className="flex items-center gap-1.5">

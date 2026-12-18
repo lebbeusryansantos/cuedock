@@ -51,6 +51,7 @@ interface IntermissionPlayerProps {
   onRemoveLocalTrack: (trackId: string) => void;
   spotifyPlaylists?: SpotifyPlaylistLink[];
   onCloseSheet?: () => void;
+  pinnedLayout?: boolean;
 }
 
 const SPECTRUM_BANDS = [
@@ -95,6 +96,7 @@ export function IntermissionPlayer({
   onRemoveLocalTrack,
   spotifyPlaylists = [],
   onCloseSheet,
+  pinnedLayout = false,
 }: IntermissionPlayerProps) {
   const [isDraggingOver, setIsDraggingOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -147,7 +149,10 @@ export function IntermissionPlayer({
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       aria-label="Audio queue player"
-      className="pad-cap relative flex flex-col overflow-hidden rounded-3xl border border-zinc-200/90 dark:border-white/[0.08] bg-white/95 dark:bg-[#10131b]/95"
+      className={[
+        "pad-cap relative flex flex-col overflow-hidden rounded-3xl border border-zinc-200/90 dark:border-white/[0.08] bg-white/95 dark:bg-[#10131b]/95",
+        pinnedLayout ? "h-full min-h-0" : "",
+      ].join(" ")}
     >
       {/* Hidden local audio-only file picker (supports selecting multiple files) */}
       <input
@@ -180,7 +185,7 @@ export function IntermissionPlayer({
       )}
 
       {/* Card Header */}
-      <div className="flex items-center justify-between gap-2 border-b border-zinc-200/75 dark:border-white/[0.07] px-4 py-3">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-zinc-200/75 dark:border-white/[0.07] px-4 py-2.5 sm:py-3">
         <div className="flex items-center gap-2">
           <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-sky-500/15 text-sky-600 dark:text-sky-400 ring-1 ring-sky-500/20">
             <ListMusic className="h-4 w-4" />
@@ -221,7 +226,12 @@ export function IntermissionPlayer({
       </div>
 
       {/* Live DJ Deck Centerpiece Stage */}
-      <div className="relative flex min-h-[224px] flex-col items-center justify-start gap-3 overflow-hidden bg-gradient-to-b from-[#0f1320] via-[#0c0f19] to-[#080a11] px-4 pt-3 pb-4 text-center">
+      <div
+        className={[
+          "relative flex shrink-0 flex-col items-center justify-start gap-2.5 overflow-hidden bg-gradient-to-b from-[#0f1320] via-[#0c0f19] to-[#080a11] px-4 pt-2.5 pb-3.5 text-center",
+          pinnedLayout ? "min-h-[192px] xl:min-h-[214px]" : "min-h-[216px]",
+        ].join(" ")}
+      >
         {/* Subtle top deck halo reactive to playing / ducked state */}
         <div
           aria-hidden="true"
@@ -277,7 +287,7 @@ export function IntermissionPlayer({
         ) : (
           <div className="relative z-10 flex w-full flex-1 flex-col items-center justify-center pb-1">
             {/* Translucent Vinyl / Jog-Wheel Platter (pure CSS spin, never touches <audio>) */}
-            <div className="relative flex h-[88px] w-[88px] shrink-0 items-center justify-center">
+            <div className="relative flex h-[78px] w-[78px] shrink-0 items-center justify-center xl:h-[86px] xl:w-[86px]">
               {/* Outer Ambient Ring Halo */}
               <div
                 aria-hidden="true"
@@ -384,9 +394,14 @@ export function IntermissionPlayer({
       </div>
 
       {/* Controls & Queue Body */}
-      <div className="flex flex-col gap-3.5 p-4">
+      <div
+        className={[
+          "flex flex-col gap-3 p-3.5 sm:p-4",
+          pinnedLayout ? "min-h-0 flex-1 overflow-hidden" : "",
+        ].join(" ")}
+      >
         {/* Interactive DJ Scrub Fader + LED Timecode Readouts */}
-        <div>
+        <div className="shrink-0">
           <div className="relative flex items-center">
             <input
               type="range"
@@ -446,7 +461,7 @@ export function IntermissionPlayer({
 
         {/* Clickable Named Timestamp Cue Chips (rendered whenever a track has cues) */}
         {currentTrack && currentTrack.cues.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex shrink-0 flex-wrap gap-1.5">
             {currentTrack.cues.map((cue, idx) => {
               const isCurrentCue = idx === activeCueIndex && isPlaying;
               return (
@@ -472,7 +487,7 @@ export function IntermissionPlayer({
         )}
 
         {/* Primary Spotify/DJ-Style Transport Row */}
-        <div className="flex items-center justify-center gap-1.5 sm:gap-2">
+        <div className="flex shrink-0 items-center justify-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={() => onSkipBy(-10)}
@@ -536,7 +551,7 @@ export function IntermissionPlayer({
         </div>
 
         {/* Playback Mode Toggles (Shuffle, Loop Track, Loop Queue, Auto-Next) */}
-        <div className="grid grid-cols-4 gap-1.5">
+        <div className="grid shrink-0 grid-cols-4 gap-1.5">
           <button
             type="button"
             onClick={onToggleShuffle}
@@ -602,14 +617,24 @@ export function IntermissionPlayer({
           </button>
         </div>
 
-        {/* Compact Queue / Up Next List */}
-        <div className="border-t border-zinc-200/75 dark:border-white/[0.07] pt-3">
-          <div className="mb-2 flex items-center justify-between text-[11.5px] font-medium text-zinc-500 dark:text-zinc-400">
+        {/* Compact Queue / Up Next List (internally scrollable inside pinned card) */}
+        <div
+          className={[
+            "flex flex-col border-t border-zinc-200/75 dark:border-white/[0.07] pt-3",
+            pinnedLayout ? "min-h-0 flex-1" : "",
+          ].join(" ")}
+        >
+          <div className="mb-2 flex shrink-0 items-center justify-between text-[11.5px] font-medium text-zinc-500 dark:text-zinc-400">
             <span>Queue / Up Next ({tracks.length})</span>
             <span className="text-[10.5px]">Drop .mp3 / .wav / .m4a here</span>
           </div>
 
-          <div className="max-h-48 space-y-1 overflow-y-auto pr-0.5">
+          <div
+            className={[
+              "console-scroll space-y-1 overflow-y-auto overscroll-contain pr-0.5",
+              pinnedLayout ? "min-h-0 flex-1" : "max-h-48",
+            ].join(" ")}
+          >
             {tracks.map((track, idx) => {
               const isSelected = idx === currentTrackIndex;
               return (
@@ -685,7 +710,7 @@ export function IntermissionPlayer({
 
         {/* Optional Spotify Quick Launch (rendered only when playlists are configured) */}
         {spotifyPlaylists.length > 0 && (
-          <div className="border-t border-zinc-200/75 dark:border-white/[0.07] pt-3">
+          <div className="shrink-0 border-t border-zinc-200/75 dark:border-white/[0.07] pt-3">
             <div className="mb-2 flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-zinc-600 dark:text-zinc-300">
                 <span
