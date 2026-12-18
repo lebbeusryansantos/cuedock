@@ -56,17 +56,17 @@ interface IntermissionPlayerProps {
 }
 
 const SPECTRUM_BANDS = [
-  { maxH: 8, anim: "animate-vu-c", delay: "0ms" },
-  { maxH: 12, anim: "animate-vu-a", delay: "90ms" },
-  { maxH: 15, anim: "animate-vu-b", delay: "40ms" },
-  { maxH: 18, anim: "animate-vu-d", delay: "140ms" },
-  { maxH: 20, anim: "animate-vu-a", delay: "20ms" },
-  { maxH: 22, anim: "animate-vu-b", delay: "110ms" },
-  { maxH: 20, anim: "animate-vu-c", delay: "60ms" },
-  { maxH: 18, anim: "animate-vu-a", delay: "170ms" },
-  { maxH: 15, anim: "animate-vu-d", delay: "30ms" },
-  { maxH: 12, anim: "animate-vu-b", delay: "120ms" },
-  { maxH: 8, anim: "animate-vu-c", delay: "80ms" },
+  { maxH: 6, anim: "animate-vu-c", delay: "0ms" },
+  { maxH: 9, anim: "animate-vu-a", delay: "90ms" },
+  { maxH: 11, anim: "animate-vu-b", delay: "40ms" },
+  { maxH: 13, anim: "animate-vu-d", delay: "140ms" },
+  { maxH: 14, anim: "animate-vu-a", delay: "20ms" },
+  { maxH: 14, anim: "animate-vu-b", delay: "110ms" },
+  { maxH: 13, anim: "animate-vu-c", delay: "60ms" },
+  { maxH: 12, anim: "animate-vu-a", delay: "170ms" },
+  { maxH: 10, anim: "animate-vu-d", delay: "30ms" },
+  { maxH: 8, anim: "animate-vu-b", delay: "120ms" },
+  { maxH: 6, anim: "animate-vu-c", delay: "80ms" },
 ];
 
 export function IntermissionPlayer({
@@ -154,8 +154,10 @@ export function IntermissionPlayer({
       onDrop={handleDrop}
       aria-label="Audio queue player"
       className={[
-        "pad-cap relative flex flex-col overflow-hidden rounded-3xl border border-zinc-200/90 dark:border-white/[0.08] bg-white/95 dark:bg-[#10131b]/95",
-        pinnedLayout ? "h-full min-h-0" : "",
+        "pad-cap console-scroll relative flex flex-col rounded-3xl border border-zinc-200/90 dark:border-white/[0.08] bg-white/95 dark:bg-[#10131b]/95",
+        pinnedLayout
+          ? "max-h-full min-h-0 overflow-y-auto overscroll-y-contain"
+          : "overflow-hidden",
       ].join(" ")}
     >
       {/* Hidden local audio-only file picker (supports selecting multiple files) */}
@@ -227,18 +229,13 @@ export function IntermissionPlayer({
         </div>
       </div>
 
-      {/* Compact Live DJ Deck Centerpiece Stage (fits cleanly above Track List + Portrait DJ Mixer) */}
-      <div
-        className={[
-          "relative flex shrink-0 flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-[#0f1320] via-[#0c0f19] to-[#080a11] px-3.5 text-center",
-          pinnedLayout ? "gap-1.5 py-2.5 xl:gap-2 xl:py-3" : "gap-2 py-3",
-        ].join(" ")}
-      >
-        {/* Subtle top deck halo reactive to playing / ducked state */}
+      {/* Compact Horizontal Live DJ Deck Header (reclaims ~120px vertical space on laptops) */}
+      <div className="relative flex shrink-0 flex-col overflow-hidden bg-gradient-to-r from-[#0f1320] via-[#0c0f19] to-[#080a11] px-3 py-2.5">
+        {/* Subtle ambient deck halo reactive to playing / ducked state */}
         <div
           aria-hidden="true"
           className={[
-            "pointer-events-none absolute -top-12 left-1/2 h-36 w-56 -translate-x-1/2 rounded-full blur-3xl transition-all duration-500",
+            "pointer-events-none absolute -left-8 top-1/2 h-28 w-44 -translate-y-1/2 rounded-full blur-2xl transition-all duration-500",
             isDuckedActive
               ? "bg-cyan-500/25 opacity-100"
               : isPlaying
@@ -247,64 +244,63 @@ export function IntermissionPlayer({
           ].join(" ")}
         />
 
-        {/* Dedicated Status Badge Row (in normal flex flow, NEVER overlaps jog-wheel) */}
-        <div
-          className={[
-            "relative z-10 flex w-full flex-wrap items-center justify-center gap-1",
-            hasBadges ? "min-h-[20px]" : "min-h-[16px]",
-          ].join(" ")}
-        >
-          {currentTrack?.isLocalTemporary && (
-            <span className="rounded-full bg-amber-500/90 px-2 py-0.5 text-[9.5px] font-semibold text-zinc-950 shadow-xs">
-              Local · Resets on refresh
-            </span>
-          )}
-          {isDuckedActive && (
-            <span className="rounded-full border border-cyan-300/40 bg-cyan-500/25 px-2 py-0.5 text-[9.5px] font-semibold text-cyan-200 shadow-[0_0_12px_rgba(34,211,238,0.28)]">
-              Auto-Ducked 25%
-            </span>
-          )}
-          {isFadingOut && (
-            <span className="rounded-full bg-violet-500/90 px-2 py-0.5 text-[9.5px] font-semibold text-white shadow-xs">
-              Fading Out…
-            </span>
-          )}
-        </div>
+        {/* Slim Inline Status Badge Row (only takes height when badges are visible, never overlaps disc) */}
+        {hasBadges && (
+          <div className="relative z-10 mb-2 flex w-full flex-wrap items-center gap-1.5">
+            {currentTrack?.isLocalTemporary && (
+              <span className="rounded-full bg-amber-500/90 px-2 py-0.5 text-[9.5px] font-semibold text-zinc-950 shadow-xs">
+                Local · Resets on refresh
+              </span>
+            )}
+            {isDuckedActive && (
+              <span className="rounded-full border border-cyan-300/40 bg-cyan-500/25 px-2 py-0.5 text-[9.5px] font-semibold text-cyan-200 shadow-[0_0_12px_rgba(34,211,238,0.28)]">
+                Auto-Ducked 25%
+              </span>
+            )}
+            {isFadingOut && (
+              <span className="rounded-full bg-violet-500/90 px-2 py-0.5 text-[9.5px] font-semibold text-white shadow-xs">
+                Fading Out…
+              </span>
+            )}
+          </div>
+        )}
 
         {playerError ? (
-          <div className="relative z-10 flex w-full flex-col items-center justify-center py-1">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-400 ring-1 ring-amber-400/25">
+          <div className="relative z-10 flex items-center gap-2.5 text-left">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-400 ring-1 ring-amber-400/25">
               <AlertCircle className="h-5 w-5" />
             </div>
-            <p className="mt-2 text-[12.5px] font-semibold text-white">
-              Soundtrack file not added yet
-            </p>
-            <p className="mt-0.5 max-w-xs break-all font-mono text-[10px] text-zinc-400">
-              {playerError}
-            </p>
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-white/12 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-md transition hover:bg-white/20 active:scale-95"
-            >
-              <Upload className="h-3 w-3" />
-              Queue Local Audio (.mp3 / .wav)
-            </button>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[12.5px] font-semibold text-white">
+                Soundtrack file not added yet
+              </p>
+              <p className="truncate font-mono text-[10px] text-zinc-400">
+                {playerError}
+              </p>
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="mt-1.5 inline-flex items-center gap-1 rounded-lg bg-white/12 px-2 py-0.5 text-[10.5px] font-medium text-white backdrop-blur-md transition hover:bg-white/20 active:scale-95"
+              >
+                <Upload className="h-3 w-3" />
+                Queue Local Audio
+              </button>
+            </div>
           </div>
         ) : (
-          <div className="relative z-10 flex w-full flex-col items-center justify-center">
-            {/* Compact Translucent Vinyl / Jog-Wheel Platter (pure CSS spin, never touches <audio>) */}
-            <div className="relative flex h-[54px] w-[54px] shrink-0 items-center justify-center xl:h-[68px] xl:w-[68px]">
+          <div className="relative z-10 flex items-center gap-3 text-left">
+            {/* Left: Compact Spinning Vinyl / Jog-Wheel Platter (w-12 h-12, pure CSS spin) */}
+            <div className="relative flex h-12 w-12 shrink-0 items-center justify-center">
               {/* Outer Ambient Ring Halo */}
               <div
                 aria-hidden="true"
                 className={[
                   "absolute -inset-1 rounded-full transition-all duration-500",
                   isDuckedActive
-                    ? "border-2 border-cyan-400/70 shadow-[0_0_20px_rgba(34,211,238,0.45)] animate-pulse"
+                    ? "border-2 border-cyan-400/75 shadow-[0_0_16px_rgba(34,211,238,0.5)] animate-pulse"
                     : isPlaying
-                      ? "border border-sky-400/50 shadow-[0_0_20px_rgba(56,189,248,0.3)]"
-                      : "border border-white/10",
+                      ? "border border-sky-400/55 shadow-[0_0_16px_rgba(56,189,248,0.35)]"
+                      : "border border-white/12",
                 ].join(" ")}
               />
 
@@ -313,20 +309,20 @@ export function IntermissionPlayer({
                 style={{
                   animationPlayState: isPlaying ? "running" : "paused",
                 }}
-                className="animate-jog-spin relative flex h-full w-full items-center justify-center rounded-full bg-[conic-gradient(from_0deg,rgba(255,255,255,0.12)_0deg,rgba(15,23,42,0.9)_65deg,rgba(255,255,255,0.08)_160deg,rgba(15,23,42,0.95)_240deg,rgba(255,255,255,0.12)_360deg)] shadow-[inset_0_1px_1px_rgba(255,255,255,0.22),0_8px_18px_rgba(0,0,0,0.65)] ring-1 ring-white/15"
+                className="animate-jog-spin relative flex h-full w-full items-center justify-center rounded-full bg-[conic-gradient(from_0deg,rgba(255,255,255,0.12)_0deg,rgba(15,23,42,0.9)_65deg,rgba(255,255,255,0.08)_160deg,rgba(15,23,42,0.95)_240deg,rgba(255,255,255,0.12)_360deg)] shadow-[inset_0_1px_1px_rgba(255,255,255,0.22),0_6px_14px_rgba(0,0,0,0.65)] ring-1 ring-white/15"
               >
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-[5px] rounded-full border border-white/[0.08]"
+                  className="pointer-events-none absolute inset-[4px] rounded-full border border-white/[0.09]"
                 />
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-[11px] rounded-full border border-white/[0.06]"
+                  className="pointer-events-none absolute inset-[9px] rounded-full border border-white/[0.06]"
                 />
                 <span
                   aria-hidden="true"
                   className={[
-                    "pointer-events-none absolute top-[3.5px] left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full transition-colors",
+                    "pointer-events-none absolute top-[2.5px] left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full transition-colors",
                     isDuckedActive
                       ? "bg-cyan-300 shadow-[0_0_8px_rgba(103,232,249,0.95)]"
                       : isPlaying
@@ -339,7 +335,7 @@ export function IntermissionPlayer({
               {/* Stationary Frosted Center Spindle Hub */}
               <div
                 className={[
-                  "pointer-events-none absolute flex h-7 w-7 xl:h-8 xl:w-8 items-center justify-center rounded-full border border-white/20 backdrop-blur-md transition-all duration-300",
+                  "pointer-events-none absolute flex h-6 w-6 items-center justify-center rounded-full border border-white/20 backdrop-blur-md transition-all duration-300",
                   isDuckedActive
                     ? "bg-cyan-500/25 text-cyan-200"
                     : isPlaying
@@ -347,60 +343,58 @@ export function IntermissionPlayer({
                       : "bg-zinc-900/85 text-zinc-300",
                 ].join(" ")}
               >
-                <Music className="h-3.5 w-3.5" />
+                <Music className="h-3 w-3" />
               </div>
             </div>
 
-            <p className="mt-2 max-w-full truncate text-[13.5px] font-semibold tracking-tight text-white xl:text-[14.5px]">
-              {currentTrack?.title ?? "No Track Selected"}
-            </p>
-            {currentTrack?.artist && (
-              <p className="max-w-full truncate text-[11px] text-zinc-400">
-                {currentTrack.artist}
+            {/* Right: Track Title, Subtitle & Compact Inline LED Visualizer Bars */}
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13.5px] font-semibold leading-tight tracking-tight text-white">
+                {currentTrack?.title ?? "No Track Selected"}
               </p>
-            )}
+              {currentTrack?.artist && (
+                <p className="mt-0.5 truncate text-[11px] leading-tight text-zinc-400">
+                  {currentTrack.artist}
+                </p>
+              )}
 
-            {/* Multi-Band LED VU / Spectrum Bar Strip (pure CSS, zero AudioContext routing) */}
-            <div
-              className={[
-                "mt-2 flex h-5 items-end justify-center gap-[3px] transition-opacity duration-300",
-                isPlaying ? "opacity-100" : "opacity-35",
-              ].join(" ")}
-              aria-hidden="true"
-            >
-              {SPECTRUM_BANDS.map((band, idx) => (
-                <span
-                  key={idx}
-                  style={{
-                    height: isPlaying
-                      ? `${isDuckedActive ? Math.max(5, Math.round(band.maxH * 0.45)) : band.maxH}px`
-                      : "3px",
-                    animationDelay: band.delay,
-                    animationPlayState: isPlaying ? "running" : "paused",
-                  }}
-                  className={[
-                    "w-[3px] origin-bottom rounded-full transition-[height,background-color] duration-300",
-                    isDuckedActive
-                      ? "bg-gradient-to-t from-cyan-500 via-cyan-300 to-sky-200 shadow-[0_0_8px_rgba(34,211,238,0.5)]"
-                      : isPlaying
-                        ? "bg-gradient-to-t from-sky-500 via-cyan-400 to-emerald-300 shadow-[0_0_8px_rgba(56,189,248,0.45)]"
-                        : "bg-zinc-600",
-                    isPlaying ? band.anim : "",
-                  ].join(" ")}
-                />
-              ))}
+              {/* Compact Inline Animated LED Visualizer Bars */}
+              <div
+                className={[
+                  "mt-1.5 flex h-3.5 items-end gap-[2.5px] transition-opacity duration-300",
+                  isPlaying ? "opacity-100" : "opacity-35",
+                ].join(" ")}
+                aria-hidden="true"
+              >
+                {SPECTRUM_BANDS.map((band, idx) => (
+                  <span
+                    key={idx}
+                    style={{
+                      height: isPlaying
+                        ? `${isDuckedActive ? Math.max(4, Math.round(band.maxH * 0.48)) : band.maxH}px`
+                        : "3px",
+                      animationDelay: band.delay,
+                      animationPlayState: isPlaying ? "running" : "paused",
+                    }}
+                    className={[
+                      "w-[2.5px] origin-bottom rounded-full transition-[height,background-color] duration-300",
+                      isDuckedActive
+                        ? "bg-gradient-to-t from-cyan-500 via-cyan-300 to-sky-200 shadow-[0_0_6px_rgba(34,211,238,0.5)]"
+                        : isPlaying
+                          ? "bg-gradient-to-t from-sky-500 via-cyan-400 to-emerald-300 shadow-[0_0_6px_rgba(56,189,248,0.45)]"
+                          : "bg-zinc-600",
+                      isPlaying ? band.anim : "",
+                    ].join(" ")}
+                  />
+                ))}
+              </div>
             </div>
           </div>
         )}
       </div>
 
-      {/* Controls & Scrollable Queue Body */}
-      <div
-        className={[
-          "flex flex-col gap-2.5 p-3",
-          pinnedLayout ? "min-h-0 flex-1 overflow-hidden" : "",
-        ].join(" ")}
-      >
+      {/* Controls & Queue Body (natural non-crushing layout so no button or timecode ever clips) */}
+      <div className="flex shrink-0 flex-col gap-2.5 p-2.5 sm:p-3">
         {/* Interactive DJ Scrub Fader + LED Timecode Readouts */}
         <div className="shrink-0">
           <div className="relative flex items-center">
@@ -616,13 +610,8 @@ export function IntermissionPlayer({
           </button>
         </div>
 
-        {/* Scrollable Queue / Up Next Track List */}
-        <div
-          className={[
-            "flex flex-col border-t border-zinc-200/75 dark:border-white/[0.07] pt-2",
-            pinnedLayout ? "min-h-[64px] flex-1" : "",
-          ].join(" ")}
-        >
+        {/* Scrollable Queue / Up Next Track List (guaranteed min-h so both built-in tracks stay visible) */}
+        <div className="flex shrink-0 flex-col border-t border-zinc-200/75 dark:border-white/[0.07] pt-2">
           <div className="mb-1.5 flex shrink-0 items-center justify-between text-[10.5px] font-medium text-zinc-500 dark:text-zinc-400">
             <span>Up Next ({tracks.length})</span>
             <span className="hidden text-[10px] lg:inline">
@@ -630,12 +619,7 @@ export function IntermissionPlayer({
             </span>
           </div>
 
-          <div
-            className={[
-              "console-scroll space-y-1 overflow-y-auto overscroll-contain pr-0.5",
-              pinnedLayout ? "min-h-0 flex-1" : "max-h-36",
-            ].join(" ")}
-          >
+          <div className="console-scroll min-h-[84px] max-h-36 space-y-1 overflow-y-auto overscroll-contain pr-0.5">
             {tracks.map((track, idx) => {
               const isSelected = idx === currentTrackIndex;
               return (

@@ -173,7 +173,7 @@ function VerticalDjFader({
         onKeyDown={handleKeyDown}
         className={[
           "relative flex w-8 cursor-ns-resize touch-none select-none items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500",
-          compact ? "h-[72px] xl:h-[88px]" : "h-[86px] sm:h-[96px]",
+          compact ? "h-[68px] xl:h-[76px]" : "h-[78px] sm:h-[88px]",
         ].join(" ")}
       >
         {/* Subtle dB scale tick marks along both sides */}
@@ -242,7 +242,7 @@ function VerticalDjFader({
         aria-hidden="true"
         className={[
           "flex flex-col justify-between py-1",
-          compact ? "h-[72px] xl:h-[88px]" : "h-[86px] sm:h-[96px]",
+          compact ? "h-[68px] xl:h-[76px]" : "h-[78px] sm:h-[88px]",
         ].join(" ")}
       >
         {VU_SEGMENTS.map((segIdx) => {
@@ -464,7 +464,7 @@ export function DjMixerPanel({
   return (
     <div
       aria-label="Live DJ Mixer"
-      className="shrink-0 border-t border-zinc-200/80 dark:border-white/[0.08] bg-zinc-50/90 dark:bg-[#0b0d14]/95 px-3 py-2.5"
+      className="shrink-0 border-t border-zinc-200/80 dark:border-white/[0.08] bg-zinc-50/90 dark:bg-[#0b0d14]/95 p-2.5"
     >
       {/* Mixer Header Row */}
       <div className="mb-2 flex items-center justify-between gap-2">
