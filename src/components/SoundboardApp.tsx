@@ -368,18 +368,15 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
             </div>
           </div>
 
-          {/* Universal 3-Column Launchpad Grid (3 core rows + Special · Risky row) */}
+          {/* Universal 3-Column Launchpad Grid (3 core rows + Special · Risky row, natural compact height) */}
           {visiblePads.length > 0 ? (
             showGroupedView ? (
-              <div className="flex flex-1 flex-col justify-between gap-2.5 min-[720px]:min-h-0">
+              <div className="flex flex-col justify-start gap-3 pb-2">
                 {coreGroups.map((group) => {
                   const keyRange = formatHotkeyRange(group.pads);
                   return (
-                    <div
-                      key={group.category}
-                      className="flex flex-1 flex-col min-[720px]:min-h-0"
-                    >
-                      <div className="mb-1.5 flex shrink-0 items-center justify-between px-0.5">
+                    <div key={group.category}>
+                      <div className="mb-1.5 flex items-center justify-between px-0.5">
                         <div className="flex items-center gap-1.5">
                           <span
                             aria-hidden="true"
@@ -395,7 +392,7 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
                         </span>
                       </div>
 
-                      <div className="grid flex-1 grid-cols-3 gap-2 sm:gap-2.5 lg:gap-3">
+                      <div className="grid content-start grid-cols-3 gap-2 sm:gap-2.5 lg:gap-3">
                         {group.pads.map((pad) => (
                           <SoundPad
                             key={pad.id}
@@ -413,8 +410,8 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
 
                 {/* Separate Special · Risky Row below the 3x3 core grid */}
                 {specialPads.length > 0 && (
-                  <div className="flex flex-1 flex-col border-t border-dashed border-amber-500/35 dark:border-rose-500/30 pt-2.5 min-[720px]:min-h-0">
-                    <div className="mb-1.5 flex shrink-0 items-center justify-between px-0.5">
+                  <div className="border-t border-dashed border-amber-500/35 dark:border-rose-500/30 pt-3">
+                    <div className="mb-1.5 flex items-center justify-between px-0.5">
                       <div className="flex items-center gap-1.5">
                         <span
                           aria-hidden="true"
@@ -432,7 +429,7 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
                       </span>
                     </div>
 
-                    <div className="grid flex-1 grid-cols-3 gap-2 sm:gap-2.5 lg:gap-3">
+                    <div className="grid content-start grid-cols-3 gap-2 sm:gap-2.5 lg:gap-3">
                       {specialPads.map((pad) => (
                         <SoundPad
                           key={pad.id}
@@ -448,7 +445,7 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
                 )}
               </div>
             ) : (
-              <div className="grid grid-cols-3 gap-2 sm:gap-2.5 lg:gap-3">
+              <div className="grid content-start grid-cols-3 gap-2 sm:gap-2.5 lg:gap-3">
                 {visiblePads.map((pad) => (
                   <SoundPad
                     key={pad.id}

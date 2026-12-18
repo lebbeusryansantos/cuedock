@@ -32,7 +32,7 @@ export function SoundPad({
   return (
     <div
       className={[
-        "pad-cap group relative flex h-full min-h-[82px] sm:min-h-[88px] lg:min-h-[92px] w-full flex-col justify-between overflow-hidden rounded-2xl p-2 sm:p-2.5 lg:p-3 text-left select-none touch-manipulation",
+        "pad-cap group relative flex min-h-[92px] sm:min-h-[104px] max-h-[124px] w-full flex-col justify-center gap-2 overflow-hidden rounded-2xl p-2.5 sm:p-3 lg:p-3.5 text-left select-none touch-manipulation",
         "border transition-all duration-150 ease-out has-[>button[data-pad-trigger]:active]:scale-[0.97] has-[>button[data-pad-trigger]:active]:brightness-95",
         isRisky
           ? "bg-gradient-to-b from-amber-50/95 via-white to-rose-50/90 dark:from-[#211518] dark:via-[#16131a] dark:to-[#131017]"
@@ -60,11 +60,11 @@ export function SoundPad({
       <span
         aria-hidden="true"
         className={[
-          "pointer-events-none absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-r-full transition-all duration-200",
+          "pointer-events-none absolute left-0 top-3 bottom-3 w-[3px] rounded-r-full transition-all duration-200",
           accent.barColor,
           isActive
             ? `opacity-100 ${accent.ledGlow}`
-            : "opacity-45 group-hover:opacity-80",
+            : "opacity-50 group-hover:opacity-85",
         ].join(" ")}
       />
 
@@ -76,13 +76,13 @@ export function SoundPad({
         />
       )}
 
-      {/* Radial color bloom behind the icon when active */}
+      {/* Radial color bloom behind the icon */}
       <div
         aria-hidden="true"
         className={[
-          "pointer-events-none absolute -left-6 -top-6 h-24 w-24 rounded-full blur-2xl transition-opacity duration-200",
+          "pointer-events-none absolute -left-5 -top-5 h-28 w-28 rounded-full blur-2xl transition-opacity duration-200",
           accent.bloomBg,
-          isActive ? "opacity-90" : "opacity-0 group-hover:opacity-35",
+          isActive ? "opacity-90" : "opacity-25 group-hover:opacity-45",
         ].join(" ")}
       />
 
@@ -110,85 +110,83 @@ export function SoundPad({
         </div>
       )}
 
-      {/* Top Row: Compact Backlit Icon + Risky Badge / Loading Dot / Keycap / Active Stop Pill */}
-      <div className="pointer-events-none relative z-20 flex items-start justify-between gap-1">
-        <span
-          className={[
-            "inline-flex h-7 w-7 sm:h-8 sm:w-8 lg:h-9 lg:w-9 shrink-0 items-center justify-center rounded-xl transition-all duration-150",
-            isRisky
-              ? "bg-gradient-to-br from-amber-500/20 to-rose-500/20 text-rose-600 dark:text-rose-400 ring-1 ring-amber-500/30"
-              : `${accent.iconBg} ${accent.iconText} ring-1 ring-black/5 dark:ring-white/10`,
-            isActive ? `scale-105 ${accent.ledGlow}` : "group-hover:scale-105",
-          ].join(" ")}
-        >
-          <PadIcon
-            name={pad.icon}
-            className="h-3.5 w-3.5 sm:h-4 sm:w-4 lg:h-[18px] lg:w-[18px]"
-            strokeWidth={2.1}
+      {/* Top-Right Corner: Risky Badge / Loading Dot / Hardware Keycap / Active Stop Pill */}
+      <div className="pointer-events-none absolute top-2 right-2 sm:top-2.5 sm:right-2.5 z-20 flex items-center gap-1">
+        {!isActive && isRisky && (
+          <span className="inline-flex items-center gap-0.5 rounded-full border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[8.5px] lg:text-[9.5px] font-bold uppercase tracking-wide text-amber-800 dark:text-amber-300">
+            {isLoudPrank ? (
+              <Volume2 className="h-2.5 w-2.5 shrink-0" />
+            ) : (
+              <AlertTriangle className="h-2.5 w-2.5 shrink-0" />
+            )}
+            <span className="lg:hidden">{shortBadgeLabel}</span>
+            <span className="hidden lg:inline">{badgeLabel}</span>
+          </span>
+        )}
+
+        {!isActive && isLoading && (
+          <span
+            title="Preloading audio buffer…"
+            aria-label="Preloading audio"
+            className="inline-block h-2 w-2 rounded-full bg-amber-400/90 animate-pulse"
           />
-        </span>
+        )}
 
-        <div className="flex min-w-0 items-center gap-1">
-          {!isActive && isRisky && (
-            <span className="inline-flex items-center gap-0.5 rounded-full border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[8.5px] lg:text-[9.5px] font-bold uppercase tracking-wide text-amber-800 dark:text-amber-300">
-              {isLoudPrank ? (
-                <Volume2 className="h-2.5 w-2.5 shrink-0" />
-              ) : (
-                <AlertTriangle className="h-2.5 w-2.5 shrink-0" />
-              )}
-              <span className="lg:hidden">{shortBadgeLabel}</span>
-              <span className="hidden lg:inline">{badgeLabel}</span>
+        {isActive ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onStopSfx();
+            }}
+            aria-label="Stop sound effect"
+            title="Stop SFX only (Backspace)"
+            className="pointer-events-auto group/stop inline-flex min-h-[26px] sm:min-h-[28px] cursor-pointer items-center gap-1 rounded-full border border-black/12 dark:border-white/18 bg-white/90 dark:bg-zinc-950/80 px-1.5 sm:px-2 py-0.5 shadow-xs backdrop-blur-md transition-all hover:border-red-500/55 hover:bg-red-500/15 dark:hover:bg-red-500/25 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+          >
+            <span className="inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-red-500/15 text-red-600 dark:text-red-400 transition-colors group-hover/stop:bg-red-600 group-hover/stop:text-white">
+              <Square className="h-1.5 w-1.5 fill-current" />
             </span>
-          )}
-
-          {!isActive && isLoading && (
             <span
-              title="Preloading audio buffer…"
-              aria-label="Preloading audio"
-              className="inline-block h-2 w-2 rounded-full bg-amber-400/90 animate-pulse"
-            />
-          )}
-
-          {isActive ? (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onStopSfx();
-              }}
-              aria-label="Stop sound effect"
-              title="Stop SFX only (Backspace)"
-              className="pointer-events-auto group/stop -mr-0.5 -mt-0.5 inline-flex min-h-[26px] sm:min-h-[28px] cursor-pointer items-center gap-1 rounded-full border border-black/12 dark:border-white/18 bg-white/90 dark:bg-zinc-950/80 px-1.5 sm:px-2 py-0.5 shadow-xs backdrop-blur-md transition-all hover:border-red-500/55 hover:bg-red-500/15 dark:hover:bg-red-500/25 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+              className={`font-mono text-[10px] sm:text-[10.5px] font-semibold tabular-nums group-hover/stop:text-red-700 dark:group-hover/stop:text-red-200 ${accent.badgeText}`}
             >
-              <span className="inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-red-500/15 text-red-600 dark:text-red-400 transition-colors group-hover/stop:bg-red-600 group-hover/stop:text-white">
-                <Square className="h-1.5 w-1.5 fill-current" />
-              </span>
-              <span
-                className={`font-mono text-[10px] sm:text-[10.5px] font-semibold tabular-nums group-hover/stop:text-red-700 dark:group-hover/stop:text-red-200 ${accent.badgeText}`}
-              >
-                {formatRemaining(activeSfx.currentTime, activeSfx.duration)}
-              </span>
-            </button>
-          ) : (
-            pad.hotkey && (
-              <kbd
-                className="hardware-keycap hidden lg:inline-flex min-w-[22px] items-center justify-center rounded-md border border-zinc-300/90 dark:border-white/12 bg-zinc-100/90 dark:bg-[#0c0e14] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-zinc-600 dark:text-zinc-300"
-                title={`Shortcut: ${pad.hotkey.toUpperCase()}`}
-              >
-                {pad.hotkey.toUpperCase()}
-              </kbd>
-            )
-          )}
-        </div>
+              {formatRemaining(activeSfx.currentTime, activeSfx.duration)}
+            </span>
+          </button>
+        ) : (
+          pad.hotkey && (
+            <kbd
+              className="hardware-keycap hidden lg:inline-flex min-w-[22px] items-center justify-center rounded-md border border-zinc-300/90 dark:border-white/12 bg-zinc-100/90 dark:bg-[#0c0e14] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-zinc-600 dark:text-zinc-300"
+              title={`Shortcut: ${pad.hotkey.toUpperCase()}`}
+            >
+              {pad.hotkey.toUpperCase()}
+            </kbd>
+          )
+        )}
       </div>
 
-      {/* Bottom Row: Crisp 2-line Title (subtitle shown on xl+ only so narrow 3-across tiles stay sharp) */}
-      <div className="pointer-events-none relative z-20 mt-1.5 sm:mt-2">
-        <div className="flex items-start gap-1.5">
+      {/* Cohesive Centered Hardware Content: Larger Backlit Icon + Title & Subtitle */}
+      <span
+        className={[
+          "pointer-events-none relative z-20 inline-flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl transition-all duration-150",
+          isRisky
+            ? "bg-gradient-to-br from-amber-500/20 to-rose-500/20 text-rose-600 dark:text-rose-400 ring-1 ring-amber-500/30 shadow-[0_0_14px_rgba(244,63,94,0.18)]"
+            : `${accent.iconBg} ${accent.iconText} ring-1 ring-black/5 dark:ring-white/10`,
+          isActive ? `scale-105 ${accent.ledGlow}` : "group-hover:scale-105",
+        ].join(" ")}
+      >
+        <PadIcon
+          name={pad.icon}
+          className="h-5 w-5 sm:h-6 sm:w-6"
+          strokeWidth={2.05}
+        />
+      </span>
+
+      <div className="pointer-events-none relative z-20 min-w-0">
+        <div className="flex items-center gap-1.5">
           {isActive ? (
             <span
               aria-hidden="true"
-              className="mt-0.5 flex h-3 shrink-0 items-end gap-[2px]"
+              className="flex h-3 shrink-0 items-end gap-[2px]"
             >
               <span
                 className={`w-[2px] rounded-full ${accent.barColor} animate-eq-1`}
@@ -203,15 +201,15 @@ export function SoundPad({
           ) : (
             <span
               aria-hidden="true"
-              className={`mt-1.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full ${accent.barColor} opacity-85`}
+              className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${accent.barColor} opacity-90`}
             />
           )}
-          <span className="line-clamp-2 text-[11.5px] sm:text-[12.5px] lg:text-[13.5px] font-semibold leading-tight tracking-tight text-zinc-900 dark:text-zinc-50">
+          <span className="line-clamp-2 sm:line-clamp-1 text-[13px] sm:text-sm font-semibold leading-tight tracking-tight text-zinc-900 dark:text-zinc-50">
             {pad.title}
           </span>
         </div>
         {pad.subtitle && (
-          <div className="mt-0.5 hidden truncate pl-3 text-[11px] text-zinc-500 dark:text-zinc-400 xl:block">
+          <div className="mt-0.5 hidden line-clamp-1 pl-3 text-[11px] leading-snug text-zinc-500 dark:text-zinc-400 sm:block">
             {pad.subtitle}
           </div>
         )}
