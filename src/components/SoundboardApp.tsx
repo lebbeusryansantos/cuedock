@@ -57,6 +57,7 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
     safeMode,
     setSafeMode,
     triggerSfx,
+    stopSfxOnly,
     handleAddLocalFiles,
     handleRemoveLocalTrack,
     setVisibleSfxPads,
@@ -348,6 +349,7 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
                             activeSfx={audio.activeSfx}
                             loadStatus={audio.sfxLoadStatus[pad.id]}
                             onTrigger={triggerSfx}
+                            onStopSfx={stopSfxOnly}
                           />
                         ))}
                       </div>
@@ -384,6 +386,7 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
                           activeSfx={audio.activeSfx}
                           loadStatus={audio.sfxLoadStatus[pad.id]}
                           onTrigger={triggerSfx}
+                          onStopSfx={stopSfxOnly}
                         />
                       ))}
                     </div>
@@ -399,6 +402,7 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
                     activeSfx={audio.activeSfx}
                     loadStatus={audio.sfxLoadStatus[pad.id]}
                     onTrigger={triggerSfx}
+                    onStopSfx={stopSfxOnly}
                   />
                 ))}
               </div>
@@ -470,6 +474,7 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
         isPlayerDucked={audio.isPlayerDucked}
         isFadingOut={audio.isFadingOut}
         onTogglePlay={audio.togglePlayIntermission}
+        onStopSfx={stopSfxOnly}
         onFadeOut={() => audio.fadeOutPlayer(1500)}
         onStopAll={audio.stopAll}
       />

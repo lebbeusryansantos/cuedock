@@ -53,6 +53,7 @@ export interface AudioEngineContextValue {
   safeMode: boolean;
   setSafeMode: (enabled: boolean) => void;
   triggerSfx: (pad: SoundPadItem) => void;
+  stopSfxOnly: () => void;
   handleAddLocalFiles: (fileList: FileList | File[]) => void;
   handleRemoveLocalTrack: (trackId: string) => void;
   setVisibleSfxPads: (pads: SoundPadItem[]) => void;
@@ -196,7 +197,7 @@ export function AudioEngineProvider({
             (p) => p.id === audio.activeSfx?.id
           );
           if (activePad && isRiskyPad(activePad)) {
-            audio.stopSfx();
+            audio.stopSfxOnly();
           }
         }
       }
@@ -314,6 +315,7 @@ export function AudioEngineProvider({
       safeMode,
       setSafeMode,
       triggerSfx,
+      stopSfxOnly: audio.stopSfxOnly,
       handleAddLocalFiles,
       handleRemoveLocalTrack,
       setVisibleSfxPads,

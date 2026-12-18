@@ -47,7 +47,7 @@ Pinned at the top of the screen with a frosted-glass background:
    - **Safe Mode (`cuedock:safeMode`):** Flipping **`Safe Mode (Hide Risky)`** ON inside the Mixer hides all 3 risky/special pads, hides the `Special` category pill, disables keys `0`, `-`, `=`, and stops any risky clip if currently playing — ideal for school events or formal assemblies.
    - **Icon badge** (top-left), color-coded group dot beside the title, and desktop **`1–9, 0, -, =` keycap badge** (top-right).
    - **Subtle pulsing amber dot** (top-right, only while a pad is still downloading/decoding into RAM on slow event Wi-Fi — vanishes automatically as soon as the pad is ready).
-   - **While playing:** Glowing accent ring, smooth horizontal background progress fill, 3px bottom progress bar, 3-bar animated equalizer, and live remaining-time countdown (`-0:02`) based on the trimmed playable duration.
+   - **While playing:** Glowing accent ring, smooth horizontal background progress fill, 3px bottom progress bar, 3-bar animated equalizer beside the title, and a clickable top-right **Stop SFX pill (`■ -0:02`)** that stops only that sound effect without interrupting background music. Tapping the rest of the pad still restarts it immediately from `0:00`.
    - **Mobile ergonomics:** Uses `touch-action: manipulation` (no legacy tap delay while keeping normal grid scrolling safe) and triggers a 10 ms Android haptic pulse.
 
 ---
@@ -71,7 +71,7 @@ Pure HTML5 `<audio>` deck built for background music, walk-in tracks, and break 
 ---
 
 ### Sticky Bottom Dock & Mobile Layout
-- **Sticky Bottom Dock:** Always-visible frosted bar with mini Now Playing status (active SFX + `BG:` track + `Ducked 25%` / `Fading…` pills), quick Play/Pause (`Space`), **`Fade 1.5s`**, and the thumb-friendly red **`Stop All`** panic button (`Esc`).
+- **Sticky Bottom Dock:** Always-visible frosted bar with mini Now Playing status (active SFX + `BG:` track + `Ducked 25%` / `Fading…` pills), quick Play/Pause (`Space`), **`Stop SFX`** (`Backspace` — highlights in amber while an SFX is playing and silences only the SFX channel while leaving background music running), **`Fade 1.5s`**, and the thumb-friendly red **`Stop All`** panic button (`Esc`).
 - **Mobile Layout (`< 1024px`):** Two-tab switcher (**`Soundboard`** \| **`Audio Queue`**) keeps the audio element mounted in the DOM via CSS hiding so music never stops when switching tabs.
 
 ---
@@ -85,6 +85,7 @@ Pure HTML5 `<audio>` deck built for background music, walk-in tracks, and break 
 - **Volume Math:**
   - SFX volume = `clamp(sfxVolume × (pad.defaultVolume ?? 1), 0, 1)`
   - Audio Queue volume = `clamp(playerVolume × (track.defaultVolume ?? 1) × duckMultiplier × fadeMultiplier, 0, 1)`
+- **`Stop SFX Only` (`Backspace` / on-pad `■` pill / dock `Stop SFX`):** Immediately stops any active SFX (`AudioBufferSourceNode`, streaming `HTMLAudioElement`, or demo synth) without pausing or resetting the background Audio Queue, and smoothly ramps auto-ducked background music back up to 100% over 380 ms.
 - **`Fade 1.5s` vs. `Stop All` (`Esc`):** `Fade 1.5s` smoothly eases the Audio Queue volume to `0` over `1500 ms` (`(1 - t)^1.8`), pauses it, and restores baseline gain for the next play. `Stop All` cuts both channels instantaneously.
 
 ### Persistent Playback, Background Tabs & iPad Lock Screen
@@ -113,6 +114,7 @@ Pure HTML5 `<audio>` deck built for background music, walk-in tracks, and break 
 | `Space` | Toggle Audio Queue Play/Pause | Plays or pauses the current soundtrack (prevents page scroll) |
 | `Shift + ←` | Previous Track | Restarts at `0:00` if past 3s, otherwise skips to previous track |
 | `Shift + →` | Next Track | Skips to next track in the queue (respects `Shuffle`) |
+| `Backspace` | **Stop SFX Only** | Immediately stops the active SFX pad and restores auto-ducked background music (keeps Audio Queue playing) |
 | `Esc` | **Stop All** (panic cut) | Immediately silences all SFX and pauses the Audio Queue |
 
 > All shortcuts are automatically ignored while typing inside **`Search SFX...`** (or any `<input>`, `<textarea>`, `<select>`, or `contentEditable` element).
@@ -161,13 +163,13 @@ cuedock/
     │   ├── layout.tsx                # HTML shell, CueDock metadata, no-flash dark mode script
     │   └── page.tsx                  # Static home route ("/") loading sounds.json
     ├── components/
-    │   ├── AboutClientControls.tsx   # Theme toggle & Copy Page URL controls for /about
-    │   ├── BottomDock.tsx            # Sticky frosted dock (Now Playing, Fade 1.5s, Stop All)
+    │   ├── AboutClientControls.tsx   # Theme toggle, Copy URL, Back to Top & Now Playing mini-pill (with Stop SFX) for /about
+    │   ├── BottomDock.tsx            # Sticky frosted dock (Now Playing, Stop SFX, Fade 1.5s, Stop All)
     │   ├── Header.tsx                # Sticky header (CueDock, channel toggle, About, Mixer, Keep Awake, Theme)
     │   ├── IntermissionPlayer.tsx    # Pure-audio Spotify-style queue player + local audio drop
-    │   ├── PadIcon.tsx               # Maps 19 Lucide icons by name
-    │   ├── SoundboardApp.tsx         # Main client container, filters, strict audio-only drop handler
-    │   ├── SoundPad.tsx              # Squircle SFX pad with readiness dot, risky badge & progress fill
+    │   ├── PadIcon.tsx               # Maps 21 Lucide icons by name
+    │   ├── SoundboardApp.tsx         # Main client container, filters, grouped 3×3 + Special grid
+    │   ├── SoundPad.tsx              # Squircle SFX pad with readiness dot, risky badge, progress fill & inline Stop SFX pill
     │   ├── ToastStack.tsx            # Top-right non-blocking toast stack
     │   └── WarningConfirmModal.tsx   # Frosted confirmation modal for risky/special SFX pads
     ├── context/
@@ -196,8 +198,9 @@ cuedock/
   - `detectLeadingSilenceOffset()` scans decoded PCM frames to skip leading dead air non-destructively (`threshold = 0.008`, `preroll = 10 ms`).
   - `decodeSfxPad()` + mount `Promise.allSettled(...)` eagerly fetches and decodes all 9 SFX files in parallel and updates per-pad `sfxLoadStatus`.
   - `playSfx()` synchronously resumes `AudioContext` and fires `AudioBufferSourceNode.start(0, startOffset)` first, then applies ducking/cut and haptics. Falls back cleanly to `HTMLAudioElement` if decoding fails, or `triggerFallbackForPad()` if a file is missing.
-  - Queue engine (`selectTrack`, `previousTrack`, `nextTrack`, `pickNextTrackIndex`, `shuffle`, `loopTrack`, `loopPlaylist`, `autoNext`, `fadeOutPlayer`, `stopAll`) plus keyboard listeners (`1–9`, `Space`, `Shift+ArrowLeft`, `Shift+ArrowRight`, `Esc`).
-- **`src/components/`:** `SoundboardApp.tsx` (strict `isVideoFile()` rejection + `isAudioFile()` validation, dynamic category pills, mobile tab persistence), `IntermissionPlayer.tsx` (pure `<audio>` element, scrub bar, cue chips, Prev/Play/Next, Shuffle/Loop/Queue/Auto, Up Next list, optional Spotify Quick Launch), `SoundPad.tsx` (pulsing loading dot + active progress fill + `touch-manipulation`), `Header.tsx`, `BottomDock.tsx`, `ToastStack.tsx`, `PadIcon.tsx`, and `AboutClientControls.tsx`.
+  - `stopSfxOnly()` stops only the active SFX (`AudioBufferSourceNode`, streaming `HTMLAudioElement`, or fallback synth) with a 10 ms haptic pulse and smoothly restores auto-ducked background music without interrupting the Audio Queue.
+  - Queue engine (`selectTrack`, `previousTrack`, `nextTrack`, `pickNextTrackIndex`, `shuffle`, `loopTrack`, `loopPlaylist`, `autoNext`, `fadeOutPlayer`, `stopAll`) plus keyboard listeners (`1–9`, `0`, `-`, `=`, `Space`, `Shift+ArrowLeft`, `Shift+ArrowRight`, `Backspace`, `Esc`).
+- **`src/components/`:** `SoundboardApp.tsx` (dynamic category pills, grouped 3×3 core + Special · Risky grid, mobile tab persistence), `IntermissionPlayer.tsx` (pure `<audio>` element, scrub bar, cue chips, Prev/Play/Next, Shuffle/Loop/Queue/Auto, Up Next list, optional Spotify Quick Launch), `SoundPad.tsx` (pulsing loading dot + active progress fill + inline top-right Stop SFX pill + `touch-manipulation`), `Header.tsx`, `BottomDock.tsx` (Play/Pause, `Stop SFX`, `Fade 1.5s`, `Stop All`), `ToastStack.tsx`, `WarningConfirmModal.tsx`, `PadIcon.tsx`, and `AboutClientControls.tsx`.
 - **`src/app/`:** `layout.tsx`, `page.tsx`, `about/page.tsx`, and `globals.css`.
 
 ---
@@ -296,7 +299,7 @@ git push origin main
 | **Tiny amber pulsing dot on an SFX pad** | That pad's `.mp3` is still downloading/decoding into RAM on slow Wi-Fi | Wait a moment for the dot to disappear; once gone, playback is instant. |
 | **"Audio files only — video files (.mp4, etc.) are not supported."** | CueDock is strictly audio-only for fast, reliable live playback | Convert or extract the audio track as `.mp3`, `.wav`, `.m4a`, or `.ogg`. |
 | **`Keep Awake` is grayed out on phone over local Wi-Fi** | Screen Wake Lock API requires `https://` | Use your deployed `https://cuedock.vercel.app` URL. |
-| **Keyboard shortcuts (`1–9`, `Space`, `Shift+←/→`, `Esc`) don't fire** | Cursor is still inside `Search SFX...` | Click outside the search box and try again. |
+| **Keyboard shortcuts (`1–9`, `0`, `-`, `=`, `Space`, `Shift+←/→`, `Backspace`, `Esc`) don't fire** | Cursor is still inside `Search SFX...` (or the risky-clip confirmation modal is open) | Click outside the search box or dismiss the modal and try again. |
 | **GitHub rejects push (>100 MB file)** | An oversized audio file exceeded GitHub's 100 MB hard limit | Compress to 128–192 kbps `.mp3` or host long mixes externally via direct `https://...mp3` URL. |
 
 ---

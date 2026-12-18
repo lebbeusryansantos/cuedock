@@ -1605,8 +1605,19 @@ export function useAudioEngine({
     }
   }, []);
 
-  // Stop only the currently playing SFX (used e.g. if Safe Mode turns ON mid-clip)
-  const stopSfx = useCallback(() => {
+  // Stop ONLY the active SFX (Web Audio buffer, HTMLAudioElement, or demo synth)
+  // without pausing/resetting the Audio Queue, and smoothly recover from auto-ducking.
+  const stopSfxOnly = useCallback(() => {
+    if (
+      typeof navigator !== "undefined" &&
+      typeof navigator.vibrate === "function"
+    ) {
+      try {
+        navigator.vibrate(10);
+      } catch {
+        // Fail silently
+      }
+    }
     sfxPlayTokenRef.current += 1;
     stopSfxInternal({ restoreDuck: true });
   }, [stopSfxInternal]);
@@ -1648,6 +1659,14 @@ export function useAudioEngine({
 
       if (e.shiftKey) return;
 
+      if (e.key === "Backspace") {
+        if (!e.repeat && (hasActiveSfx() || Boolean(activeAudioPadRef.current))) {
+          e.preventDefault();
+          stopSfxOnly();
+        }
+        return;
+      }
+
       if (e.code === "Space" || e.key === " ") {
         e.preventDefault();
         togglePlayIntermission();
@@ -1672,7 +1691,15 @@ export function useAudioEngine({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [nextTrack, playSfx, previousTrack, stopAll, togglePlayIntermission]);
+  }, [
+    hasActiveSfx,
+    nextTrack,
+    playSfx,
+    previousTrack,
+    stopAll,
+    stopSfxOnly,
+    togglePlayIntermission,
+  ]);
 
   // Clean shutdown ONLY when the page/tab is actually closed or unloaded (NEVER on visibilitychange/tab switch/lock)
   useEffect(() => {
@@ -1765,7 +1792,8 @@ export function useAudioEngine({
     sfxLoadStatus,
     activeSfx,
     playSfx,
-    stopSfx,
+    stopSfxOnly,
+    stopSfx: stopSfxOnly,
     currentTrack,
     currentTrackIndex,
     selectTrack,

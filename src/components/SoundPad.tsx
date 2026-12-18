@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Volume2 } from "lucide-react";
+import { AlertTriangle, Square, Volume2 } from "lucide-react";
 import { PadIcon } from "@/components/PadIcon";
 import type { ActiveSfxState, PadLoadStatus, SoundPadItem } from "@/types/audio";
 import { formatRemaining, getAccentStyle } from "@/utils/format";
@@ -10,6 +10,7 @@ interface SoundPadProps {
   activeSfx: ActiveSfxState | null;
   loadStatus?: PadLoadStatus;
   onTrigger: (pad: SoundPadItem) => void;
+  onStopSfx: () => void;
 }
 
 export function SoundPad({
@@ -17,6 +18,7 @@ export function SoundPad({
   activeSfx,
   loadStatus = "ready",
   onTrigger,
+  onStopSfx,
 }: SoundPadProps) {
   const isActive = activeSfx?.id === pad.id;
   const isLoading = loadStatus === "loading";
@@ -27,13 +29,10 @@ export function SoundPad({
   const accent = getAccentStyle(pad.accentColor);
 
   return (
-    <button
-      type="button"
-      onClick={() => onTrigger(pad)}
-      aria-pressed={isActive}
+    <div
       className={[
         "group relative flex min-h-[94px] sm:min-h-[100px] w-full flex-col justify-between overflow-hidden rounded-2xl p-3 text-left select-none touch-manipulation",
-        "border transition-all duration-150 ease-out active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500",
+        "border transition-all duration-150 ease-out has-[>button[data-pad-trigger]:active]:scale-95",
         isRisky
           ? "bg-gradient-to-br from-amber-50/90 via-white/95 to-rose-50/90 dark:from-amber-950/35 dark:via-zinc-900/90 dark:to-rose-950/35"
           : "bg-white/90 dark:bg-zinc-900/85",
@@ -44,6 +43,18 @@ export function SoundPad({
             : "border-zinc-200/80 dark:border-zinc-800/90 shadow-xs hover:border-zinc-300 dark:hover:border-zinc-700 hover:bg-white dark:hover:bg-zinc-900",
       ].join(" ")}
     >
+      {/* Full-pad click/tap trigger (restarts from 0:00 if already playing) */}
+      <button
+        type="button"
+        data-pad-trigger
+        onClick={() => onTrigger(pad)}
+        aria-pressed={isActive}
+        aria-label={
+          isActive ? `Restart ${pad.title} from beginning` : `Play ${pad.title}`
+        }
+        className="absolute inset-0 z-10 cursor-pointer rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500"
+      />
+
       {/* Live horizontal background progress fill */}
       <div
         aria-hidden="true"
@@ -68,8 +79,8 @@ export function SoundPad({
         </div>
       )}
 
-      {/* Top Row: Icon + Risky Badge / Loading Dot / Hotkey / Live Equalizer */}
-      <div className="relative z-10 flex items-start justify-between gap-2">
+      {/* Top Row: Icon + Risky Badge / Loading Dot / Hotkey / Inline Stop SFX Button */}
+      <div className="pointer-events-none relative z-20 flex items-start justify-between gap-2">
         <span
           className={[
             "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-transform duration-150",
@@ -107,28 +118,25 @@ export function SoundPad({
           )}
 
           {isActive ? (
-            <div className="flex items-center gap-1.5 rounded-full bg-zinc-900/8 dark:bg-white/10 px-2 py-0.5">
-              {/* Tiny animated level indicator */}
-              <span
-                aria-hidden="true"
-                className="flex h-3 items-end gap-[2px]"
-              >
-                <span
-                  className={`w-[2.5px] rounded-full ${accent.barColor} animate-eq-1`}
-                />
-                <span
-                  className={`w-[2.5px] rounded-full ${accent.barColor} animate-eq-2`}
-                />
-                <span
-                  className={`w-[2.5px] rounded-full ${accent.barColor} animate-eq-3`}
-                />
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onStopSfx();
+              }}
+              aria-label="Stop sound effect"
+              title="Stop SFX only (Backspace)"
+              className="pointer-events-auto group/stop -mr-1 -mt-1 inline-flex min-h-[30px] cursor-pointer items-center gap-1.5 rounded-full border border-black/10 dark:border-white/15 bg-zinc-900/10 dark:bg-white/14 px-2.5 py-1 transition-all hover:border-red-500/45 hover:bg-red-500/15 dark:hover:bg-red-500/25 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+            >
+              <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-red-500/15 text-red-600 dark:text-red-400 transition-colors group-hover/stop:bg-red-600 group-hover/stop:text-white">
+                <Square className="h-2 w-2 fill-current" />
               </span>
               <span
-                className={`font-mono text-[11px] font-semibold tabular-nums ${accent.badgeText}`}
+                className={`font-mono text-[11px] font-semibold tabular-nums group-hover/stop:text-red-700 dark:group-hover/stop:text-red-200 ${accent.badgeText}`}
               >
                 {formatRemaining(activeSfx.currentTime, activeSfx.duration)}
               </span>
-            </div>
+            </button>
           ) : (
             pad.hotkey && (
               <kbd
@@ -143,12 +151,29 @@ export function SoundPad({
       </div>
 
       {/* Bottom Row: Title & Subtitle */}
-      <div className="relative z-10 mt-2.5">
+      <div className="pointer-events-none relative z-20 mt-2.5">
         <div className="flex items-center gap-1.5">
-          <span
-            aria-hidden="true"
-            className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${accent.barColor} opacity-80`}
-          />
+          {isActive ? (
+            <span
+              aria-hidden="true"
+              className="flex h-3 shrink-0 items-end gap-[2px]"
+            >
+              <span
+                className={`w-[2px] rounded-full ${accent.barColor} animate-eq-1`}
+              />
+              <span
+                className={`w-[2px] rounded-full ${accent.barColor} animate-eq-2`}
+              />
+              <span
+                className={`w-[2px] rounded-full ${accent.barColor} animate-eq-3`}
+              />
+            </span>
+          ) : (
+            <span
+              aria-hidden="true"
+              className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${accent.barColor} opacity-80`}
+            />
+          )}
           <span className="truncate text-[13.5px] font-semibold leading-tight tracking-tight text-zinc-900 dark:text-zinc-50">
             {pad.title}
           </span>
@@ -159,6 +184,6 @@ export function SoundPad({
           </div>
         )}
       </div>
-    </button>
+    </div>
   );
 }

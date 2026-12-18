@@ -7,6 +7,7 @@ import {
   Square,
   TrendingDown,
   Volume2,
+  VolumeX,
 } from "lucide-react";
 import type { ActiveSfxState, IntermissionTrack } from "@/types/audio";
 import { formatRemaining } from "@/utils/format";
@@ -18,6 +19,7 @@ interface BottomDockProps {
   isPlayerDucked: boolean;
   isFadingOut: boolean;
   onTogglePlay: () => void;
+  onStopSfx: () => void;
   onFadeOut: () => void;
   onStopAll: () => void;
 }
@@ -29,6 +31,7 @@ export function BottomDock({
   isPlayerDucked,
   isFadingOut,
   onTogglePlay,
+  onStopSfx,
   onFadeOut,
   onStopAll,
 }: BottomDockProps) {
@@ -127,6 +130,24 @@ export function BottomDock({
             )}
           </button>
 
+          {/* Stop SFX Only (keeps Audio Queue playing & recovers auto-duck) */}
+          <button
+            type="button"
+            onClick={onStopSfx}
+            disabled={!activeSfx}
+            aria-label="Stop active sound effect only"
+            title="Stop active SFX only — keeps background music playing (Backspace)"
+            className={[
+              "h-11 items-center gap-1.5 rounded-xl border px-2.5 sm:px-3 text-[12.5px] font-semibold transition-all active:scale-95",
+              activeSfx
+                ? "inline-flex border-amber-500/50 bg-amber-500/15 text-amber-800 dark:text-amber-200 hover:bg-amber-500/25 ring-1 ring-amber-500/30"
+                : "hidden sm:inline-flex border-zinc-200/90 dark:border-zinc-800 bg-zinc-100/90 dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 disabled:cursor-not-allowed disabled:opacity-45",
+            ].join(" ")}
+          >
+            <VolumeX className="h-4 w-4 shrink-0" />
+            <span>Stop SFX</span>
+          </button>
+
           {/* Compact Fade Out (1.5s) */}
           <button
             type="button"
@@ -134,7 +155,7 @@ export function BottomDock({
             disabled={!isPlayerPlaying || isFadingOut}
             title="Smoothly fade out & pause Audio Deck over 1.5s"
             className={[
-              "inline-flex h-11 items-center gap-1.5 rounded-xl border px-3 text-[12.5px] font-semibold transition-all active:scale-95",
+              "inline-flex h-11 items-center gap-1.5 rounded-xl border px-2.5 sm:px-3 text-[12.5px] font-semibold transition-all active:scale-95",
               isFadingOut
                 ? "border-violet-500/50 bg-violet-500/15 text-violet-700 dark:text-violet-300"
                 : "border-zinc-200/90 dark:border-zinc-800 bg-zinc-100/90 dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 hover:bg-zinc-200/80 dark:hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-45",
@@ -152,7 +173,7 @@ export function BottomDock({
             onClick={onStopAll}
             title="Stop All audio immediately (Esc)"
             className={[
-              "inline-flex h-11 min-w-[96px] sm:min-w-[116px] items-center justify-center gap-1.5 rounded-xl px-3.5 sm:px-4 text-[13px] font-semibold text-white shadow-sm transition-all active:scale-95",
+              "inline-flex h-11 min-w-[88px] sm:min-w-[114px] items-center justify-center gap-1.5 rounded-xl px-3 sm:px-4 text-[13px] font-semibold text-white shadow-sm transition-all active:scale-95",
               anythingActive
                 ? "bg-red-600 hover:bg-red-500 shadow-red-600/30 ring-2 ring-red-500/30"
                 : "bg-red-600/90 hover:bg-red-600",

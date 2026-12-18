@@ -207,10 +207,18 @@ const TIMELINE = [
   {
     date: "Dec 18, 2026",
     title: "Multi-Track Built-In Audio Queue (Main Soundtrack + Kiss the Rain)",
-    badge: "Current Release",
+    badge: "ae55ad6",
     upcoming: false,
     description:
       "Added Kiss the Rain (Dramatic Piano) alongside the 1h 49m Main Event Soundtrack in public/audio/soundtracks/ for instant one-click or Shift+Arrow mood switching with Media Session Lock Screen metadata sync.",
+  },
+  {
+    date: "Dec 18, 2026",
+    title: "Dedicated Stop SFX Only Controls (On-Pad, Bottom Dock & Backspace)",
+    badge: "Current Release",
+    upcoming: false,
+    description:
+      "Added stopSfxOnly() with an inline top-right Stop pill on active pads, an amber Stop SFX button in the sticky Bottom Dock (plus /about mini-pill), and Backspace shortcut — cutting any SFX immediately while letting background music smoothly recover from auto-ducking.",
   },
   {
     date: "Next Milestone",
@@ -424,7 +432,12 @@ export default function AboutPage() {
                   <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
                   <span>
                     Dual-channel audio with instant pre-decoded SFX override,
-                    smooth 25% auto-ducking, and a clean 1.5s fade-out.
+                    smooth 25% auto-ducking, independent{" "}
+                    <strong>Stop SFX</strong> cutting (on-pad, dock, or{" "}
+                    <code className="rounded bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 text-[11.5px]">
+                      Backspace
+                    </code>
+                    ), and a clean 1.5s fade-out.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">

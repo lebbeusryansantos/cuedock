@@ -14,6 +14,7 @@ import {
   Square,
   Sun,
   Volume2,
+  VolumeX,
 } from "lucide-react";
 import { useGlobalAudio } from "@/context/AudioEngineContext";
 
@@ -186,6 +187,19 @@ export function AboutFloatingControls() {
           </div>
 
           <div className="ml-1 flex shrink-0 items-center gap-1">
+            {audio.activeSfx && (
+              <button
+                type="button"
+                onClick={audio.stopSfxOnly}
+                aria-label="Stop active sound effect only"
+                title="Stop SFX only — keeps soundtrack playing (Backspace)"
+                className="inline-flex h-8 items-center gap-1 rounded-xl border border-amber-500/45 bg-amber-500/15 px-2 text-[11px] font-semibold text-amber-800 dark:text-amber-200 transition hover:bg-amber-500/25 active:scale-95"
+              >
+                <VolumeX className="h-3.5 w-3.5 shrink-0" />
+                <span>SFX</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={audio.togglePlayIntermission}
