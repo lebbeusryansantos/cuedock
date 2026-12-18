@@ -12,7 +12,7 @@ export type AccentColor =
 
 export type ChannelMode = "auto-duck" | "strict-cut";
 
-export type MediaType = "audio" | "video";
+export type PadLoadStatus = "loading" | "ready" | "missing";
 
 export type FallbackSynthPreset =
   | "chime"
@@ -34,7 +34,7 @@ export interface SoundPadItem {
   category: string;
   /** Local path under public/ (e.g. "/audio/laugh-track.mp3") or external https:// URL */
   src: string;
-  /** Single key shortcut on desktop (e.g. "1".."9", "Q".."P") */
+  /** Single key shortcut on desktop (e.g. "1".."9") */
   hotkey?: string;
   /** Accent color token for pad ring, progress bar, and icon tint */
   accentColor?: AccentColor;
@@ -58,8 +58,7 @@ export interface IntermissionTrack {
   title: string;
   artist?: string;
   category?: string;
-  type: MediaType;
-  /** Local path under public/ (e.g. "/audio/christmas-lofi.mp3") or external https:// URL */
+  /** Local audio path under public/audio/ (e.g. "/audio/main-soundtrack.mp3") or external https:// audio URL */
   src: string;
   /** Optional per-track volume multiplier (0.0 - 1.0), defaults to 1.0 */
   defaultVolume?: number;
@@ -67,7 +66,7 @@ export interface IntermissionTrack {
   durationHintSec?: number;
   /** Clickable named timestamp cues for instant jumping */
   cues: TimestampCue[];
-  /** True for runtime local files added via drag-and-drop / file picker */
+  /** True for runtime local audio files added via drag-and-drop / file picker */
   isLocalTemporary?: boolean;
 }
 

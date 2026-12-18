@@ -3,10 +3,10 @@ import soundsConfig from "@/data/sounds.json";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: soundsConfig.eventTitle || "Event Soundboard & Intermission Player",
+  title: soundsConfig.eventTitle || "CrowdCue",
   description:
     soundsConfig.eventSubtitle ||
-    "Zero-backend event soundboard and intermission music/video player.",
+    "Live Event Soundboard & Audio Deck — zero-backend soundboard and audio queue player for any live event.",
 };
 
 export const viewport: Viewport = {

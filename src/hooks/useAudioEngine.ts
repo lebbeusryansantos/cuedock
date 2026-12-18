@@ -5,6 +5,7 @@ import type {
   ActiveSfxState,
   ChannelMode,
   IntermissionTrack,
+  PadLoadStatus,
   SoundPadItem,
   ToastMessage,
 } from "@/types/audio";
@@ -76,6 +77,16 @@ function detectLeadingSilenceOffset(
   return clamp(rawOffsetSec - prerollSec, 0, maxSafeOffset);
 }
 
+function buildInitialPadStatus(
+  pads: SoundPadItem[]
+): Record<string, PadLoadStatus> {
+  const map: Record<string, PadLoadStatus> = {};
+  for (const pad of pads) {
+    map[pad.id] = "loading";
+  }
+  return map;
+}
+
 interface UseAudioEngineParams {
   sfxPads: SoundPadItem[];
   visibleSfxPads: SoundPadItem[];
@@ -96,10 +107,15 @@ export function useAudioEngine({
   const [fallbackSynthEnabled, setFallbackSynthEnabledState] =
     useState<boolean>(true);
 
+  // Per-pad preload readiness ("loading" | "ready" | "missing")
+  const [sfxLoadStatus, setSfxLoadStatus] = useState<
+    Record<string, PadLoadStatus>
+  >(() => buildInitialPadStatus(sfxPads));
+
   // Active SFX state
   const [activeSfx, setActiveSfx] = useState<ActiveSfxState | null>(null);
 
-  // Intermission Player state
+  // Audio Queue Player state (strictly audio-only)
   const [currentTrackIndex, setCurrentTrackIndex] = useState<number>(0);
   const [isPlayerPlaying, setIsPlayerPlaying] = useState<boolean>(false);
   const [isPlayerDucked, setIsPlayerDucked] = useState<boolean>(false);
@@ -107,12 +123,13 @@ export function useAudioEngine({
   const [playerCurrentTime, setPlayerCurrentTime] = useState<number>(0);
   const [playerDuration, setPlayerDuration] = useState<number>(0);
   const [playerError, setPlayerError] = useState<string | null>(null);
+  const [shuffle, setShuffle] = useState<boolean>(false);
   const [loopTrack, setLoopTrack] = useState<boolean>(false);
   const [loopPlaylist, setLoopPlaylist] = useState<boolean>(true);
   const [autoNext, setAutoNext] = useState<boolean>(true);
 
   // Refs for real-time audio engine control without stale closures
-  const mediaRef = useRef<HTMLVideoElement | null>(null);
+  const mediaRef = useRef<HTMLAudioElement | null>(null);
 
   // Low-latency Web Audio SFX caches
   const rawBytesCacheRef = useRef<Map<string, ArrayBuffer>>(new Map());
@@ -142,12 +159,16 @@ export function useAudioEngine({
   const fadeMultiplierRef = useRef<number>(1);
   const fadeRafRef = useRef<number | null>(null);
 
+  // Shuffle back-history stack (stores previously played track indices)
+  const playHistoryRef = useRef<number[]>([]);
+
   const channelModeRef = useRef(channelMode);
   const sfxVolumeRef = useRef(sfxVolume);
   const playerVolumeRef = useRef(playerVolume);
   const fallbackSynthRef = useRef(fallbackSynthEnabled);
   const tracksRef = useRef(tracks);
   const currentTrackIndexRef = useRef(currentTrackIndex);
+  const shuffleRef = useRef(shuffle);
   const loopTrackRef = useRef(loopTrack);
   const loopPlaylistRef = useRef(loopPlaylist);
   const autoNextRef = useRef(autoNext);
@@ -162,6 +183,7 @@ export function useAudioEngine({
   fallbackSynthRef.current = fallbackSynthEnabled;
   tracksRef.current = tracks;
   currentTrackIndexRef.current = currentTrackIndex;
+  shuffleRef.current = shuffle;
   loopTrackRef.current = loopTrack;
   loopPlaylistRef.current = loopPlaylist;
   autoNextRef.current = autoNext;
@@ -253,7 +275,6 @@ export function useAudioEngine({
 
       const step = (now: number) => {
         const t = clamp((now - startTime) / durationMs, 0, 1);
-        // Smooth cubic ease-out
         const eased = 1 - Math.pow(1 - t, 3);
         duckMultiplierRef.current = startVal + (target - startVal) * eased;
         applyPlayerVolume();
@@ -336,13 +357,28 @@ export function useAudioEngine({
     }
   }, []);
 
+  const updatePadStatus = useCallback((padId: string, status: PadLoadStatus) => {
+    setSfxLoadStatus((prev) =>
+      prev[padId] === status ? prev : { ...prev, [padId]: status }
+    );
+  }, []);
+
   // Fetch & decode a single SFX pad into a ready-to-fire AudioBuffer + silence offset
   const decodeSfxPad = useCallback(
     (pad: SoundPadItem): Promise<DecodedSfxEntry | null> => {
       const cached = decodedSfxCacheRef.current.get(pad.src);
-      if (cached) return Promise.resolve(cached);
-      if (failedSrcRef.current.has(pad.src)) return Promise.resolve(null);
-      if (decodeFailedSrcRef.current.has(pad.src)) return Promise.resolve(null);
+      if (cached) {
+        updatePadStatus(pad.id, "ready");
+        return Promise.resolve(cached);
+      }
+      if (failedSrcRef.current.has(pad.src)) {
+        updatePadStatus(pad.id, "missing");
+        return Promise.resolve(null);
+      }
+      if (decodeFailedSrcRef.current.has(pad.src)) {
+        updatePadStatus(pad.id, "ready");
+        return Promise.resolve(null);
+      }
 
       const inflight = decodePromiseCacheRef.current.get(pad.src);
       if (inflight) return inflight;
@@ -351,9 +387,10 @@ export function useAudioEngine({
         try {
           let bytes = rawBytesCacheRef.current.get(pad.src);
           if (!bytes) {
-            const res = await fetch(pad.src, { cache: "force-cache" });
+            const res = await fetch(pad.src);
             if (!res.ok) {
               failedSrcRef.current.add(pad.src);
+              updatePadStatus(pad.id, "missing");
               return null;
             }
             bytes = await res.arrayBuffer();
@@ -377,14 +414,17 @@ export function useAudioEngine({
               playableDuration,
             };
             decodedSfxCacheRef.current.set(pad.src, entry);
+            updatePadStatus(pad.id, "ready");
             return entry;
           } catch {
             // File exists, but Web Audio failed to decode; allow HTMLAudioElement fallback
             decodeFailedSrcRef.current.add(pad.src);
+            updatePadStatus(pad.id, "ready");
             return null;
           }
         } catch {
           failedSrcRef.current.add(pad.src);
+          updatePadStatus(pad.id, "missing");
           return null;
         } finally {
           decodePromiseCacheRef.current.delete(pad.src);
@@ -394,38 +434,32 @@ export function useAudioEngine({
       decodePromiseCacheRef.current.set(pad.src, task);
       return task;
     },
-    []
+    [updatePadStatus]
   );
 
-  // Pre-fetch & decode all SFX buffers on initial load, and ensure mobile unlock on first gesture
+  // Eagerly fetch & decode ALL SFX pads in parallel on initial mount (Promise.allSettled)
   useEffect(() => {
-    let cancelled = false;
-
-    for (const pad of sfxPads) {
-      if (!cancelled) {
-        void decodeSfxPad(pad);
-      }
-    }
+    void Promise.allSettled(sfxPads.map((pad) => decodeSfxPad(pad)));
 
     const handleFirstGesture = () => {
       unlockWebAudio();
-      // Decode any pads that were fetched before AudioContext was permitted
-      for (const pad of sfxPads) {
-        if (
-          !decodedSfxCacheRef.current.has(pad.src) &&
-          !failedSrcRef.current.has(pad.src) &&
-          !decodeFailedSrcRef.current.has(pad.src)
-        ) {
-          void decodeSfxPad(pad);
-        }
-      }
+      // Catch up any pad whose decode waited on first user gesture on strict mobile browsers
+      void Promise.allSettled(
+        sfxPads
+          .filter(
+            (pad) =>
+              !decodedSfxCacheRef.current.has(pad.src) &&
+              !failedSrcRef.current.has(pad.src) &&
+              !decodeFailedSrcRef.current.has(pad.src)
+          )
+          .map((pad) => decodeSfxPad(pad))
+      );
     };
 
     window.addEventListener("pointerdown", handleFirstGesture, { once: true });
     window.addEventListener("keydown", handleFirstGesture, { once: true });
 
     return () => {
-      cancelled = true;
       window.removeEventListener("pointerdown", handleFirstGesture);
       window.removeEventListener("keydown", handleFirstGesture);
     };
@@ -634,7 +668,6 @@ export function useAudioEngine({
       token: number,
       effectiveVol: number
     ) => {
-      // Fire audio immediately via AudioBufferSourceNode -> GainNode -> destination
       const source = ctx.createBufferSource();
       source.buffer = decoded.buffer;
 
@@ -711,15 +744,13 @@ export function useAudioEngine({
 
   const playSfx = useCallback(
     (pad: SoundPadItem) => {
-      // 1. AUDIO FIRST: synchronously unlock/resume AudioContext & cut prior SFX
+      // 1. AUDIO FIRST: synchronously resume AudioContext & fire pre-decoded buffer
       const ctx = getSharedAudioContext();
       if (ctx && ctx.state === "suspended") {
         void ctx.resume().catch(() => {});
       }
 
       const token = ++sfxPlayTokenRef.current;
-
-      // Single-channel override: stop previous SFX without bouncing duck back up
       stopSfxInternal({ restoreDuck: false });
 
       const effectiveVol = clamp(
@@ -728,11 +759,10 @@ export function useAudioEngine({
         1
       );
 
-      // Fast path: AudioBuffer already decoded in RAM -> fire synchronously with zero await
       const cachedDecoded = decodedSfxCacheRef.current.get(pad.src);
       if (cachedDecoded && ctx) {
         startDecodedBufferPlayback(pad, cachedDecoded, ctx, token, effectiveVol);
-        // 2. UI / Channel / Haptics second
+        // 2. Channel ducking & haptics second
         applyChannelModeForSfxStart();
         if (
           typeof navigator !== "undefined" &&
@@ -747,7 +777,6 @@ export function useAudioEngine({
         return;
       }
 
-      // Non-fast paths (missing file, HTMLAudio fallback, or initial decode still in flight)
       applyChannelModeForSfxStart();
       if (
         typeof navigator !== "undefined" &&
@@ -770,7 +799,6 @@ export function useAudioEngine({
         return;
       }
 
-      // Initial fetch/decode is still completing -> play immediately once ready
       void decodeSfxPad(pad).then((decoded) => {
         if (sfxPlayTokenRef.current !== token) return;
         if (decoded) {
@@ -800,7 +828,7 @@ export function useAudioEngine({
     ]
   );
 
-  // Intermission Player controls
+  // Audio Queue Player controls
   const playIntermission = useCallback(async () => {
     const mediaEl = mediaRef.current;
     const track =
@@ -825,8 +853,8 @@ export function useAudioEngine({
       onToastRef.current({
         title: `Couldn't load "${track.title}"`,
         detail: track.src.startsWith("/")
-          ? `Add file at ${missingPath} or drop a local file into the player.`
-          : `Check stream URL or drop a local file into the player.`,
+          ? `Add ${missingPath} or drop local .mp3 files into the player.`
+          : `Check audio URL or drop local .mp3 files into the player.`,
         tone: "warning",
       });
     }
@@ -893,8 +921,14 @@ export function useAudioEngine({
   );
 
   const selectTrack = useCallback(
-    (index: number, autoStart = false) => {
+    (index: number, autoStart = false, recordHistory = true) => {
       if (index < 0 || index >= tracksRef.current.length) return;
+      if (recordHistory && index !== currentTrackIndexRef.current) {
+        playHistoryRef.current = [
+          ...playHistoryRef.current.slice(-24),
+          currentTrackIndexRef.current,
+        ];
+      }
       cancelFadeAnimation();
       setPlayerError(null);
       setPlayerCurrentTime(0);
@@ -911,6 +945,67 @@ export function useAudioEngine({
     },
     [cancelFadeAnimation]
   );
+
+  const pickNextTrackIndex = useCallback((forceWrap: boolean): number | null => {
+    const total = tracksRef.current.length;
+    if (total === 0) return null;
+    const idx = currentTrackIndexRef.current;
+
+    if (shuffleRef.current && total > 1) {
+      let nextIdx = idx;
+      for (let attempt = 0; attempt < 8 && nextIdx === idx; attempt++) {
+        nextIdx = Math.floor(Math.random() * total);
+      }
+      if (nextIdx === idx) nextIdx = (idx + 1) % total;
+      return nextIdx;
+    }
+
+    if (idx + 1 < total) return idx + 1;
+    if (forceWrap || loopPlaylistRef.current) return 0;
+    return null;
+  }, []);
+
+  const nextTrack = useCallback(() => {
+    const total = tracksRef.current.length;
+    if (total === 0) return;
+    if (total === 1) {
+      seekIntermission(0, true);
+      return;
+    }
+    const nextIdx = pickNextTrackIndex(true);
+    if (nextIdx !== null) {
+      selectTrack(nextIdx, true, true);
+    }
+  }, [pickNextTrackIndex, seekIntermission, selectTrack]);
+
+  // Spotify-style Previous Track: restart at 0:00 if past 3s, else go to previous track
+  const previousTrack = useCallback(() => {
+    const mediaEl = mediaRef.current;
+    const cur = mediaEl ? mediaEl.currentTime : playerCurrentTime;
+    const total = tracksRef.current.length;
+    if (total === 0) return;
+
+    if (cur > 3 || total === 1) {
+      seekIntermission(0, isPlayerPlaying);
+      return;
+    }
+
+    if (shuffleRef.current && playHistoryRef.current.length > 0) {
+      const prevFromHistory = playHistoryRef.current.pop();
+      if (
+        prevFromHistory !== undefined &&
+        prevFromHistory >= 0 &&
+        prevFromHistory < total
+      ) {
+        selectTrack(prevFromHistory, true, false);
+        return;
+      }
+    }
+
+    const idx = currentTrackIndexRef.current;
+    const prevIdx = idx > 0 ? idx - 1 : loopPlaylistRef.current ? total - 1 : 0;
+    selectTrack(prevIdx, true, false);
+  }, [isPlayerPlaying, playerCurrentTime, seekIntermission, selectTrack]);
 
   const fadeOutPlayer = useCallback(
     (durationMs = FADE_OUT_MS) => {
@@ -930,7 +1025,6 @@ export function useAudioEngine({
 
       const step = (now: number) => {
         const t = clamp((now - startTime) / durationMs, 0, 1);
-        // Smooth ease-out curve to 0
         fadeMultiplierRef.current = startMultiplier * Math.pow(1 - t, 1.8);
         applyPlayerVolume();
 
@@ -984,7 +1078,7 @@ export function useAudioEngine({
     stopSfxInternal,
   ]);
 
-  // Sync media element when track changes
+  // Sync audio element when track changes
   useEffect(() => {
     const mediaEl = mediaRef.current;
     if (!mediaEl || !currentTrack) return;
@@ -1001,7 +1095,7 @@ export function useAudioEngine({
     }
   }, [currentTrack, applyPlayerVolume, playIntermission]);
 
-  // Attach media element event listeners
+  // Attach audio element event listeners
   const handleMediaTimeUpdate = useCallback(() => {
     const mediaEl = mediaRef.current;
     if (!mediaEl) return;
@@ -1051,25 +1145,21 @@ export function useAudioEngine({
       return;
     }
 
-    const total = tracksRef.current.length;
-    const idx = currentTrackIndexRef.current;
-
-    if (autoNextRef.current) {
-      if (idx + 1 < total) {
-        selectTrack(idx + 1, true);
+    if (autoNextRef.current || loopPlaylistRef.current) {
+      const nextIdx = pickNextTrackIndex(false);
+      if (nextIdx !== null) {
+        if (nextIdx === currentTrackIndexRef.current) {
+          mediaEl.currentTime = 0;
+          void playIntermission();
+        } else {
+          selectTrack(nextIdx, true, true);
+        }
         return;
       }
-      if (loopPlaylistRef.current && total > 0) {
-        selectTrack(0, true);
-        return;
-      }
-    } else if (loopPlaylistRef.current && total > 0) {
-      selectTrack((idx + 1) % total, true);
-      return;
     }
 
     setIsPlayerPlaying(false);
-  }, [playIntermission, selectTrack]);
+  }, [pickNextTrackIndex, playIntermission, selectTrack]);
 
   const handleMediaError = useCallback(() => {
     const track =
@@ -1080,7 +1170,9 @@ export function useAudioEngine({
     }
   }, []);
 
-  // Keyboard shortcuts (desktop/laptop): hotkeys for visible SFX, Space for player, Esc for Stop All
+  // Desktop keyboard shortcuts:
+  // 1-9: visible SFX pads | Space: Play/Pause | Esc: Stop All
+  // Shift+ArrowLeft: Previous Track | Shift+ArrowRight: Next Track
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -1102,6 +1194,20 @@ export function useAudioEngine({
         return;
       }
 
+      if (e.shiftKey && e.key === "ArrowLeft") {
+        e.preventDefault();
+        previousTrack();
+        return;
+      }
+
+      if (e.shiftKey && e.key === "ArrowRight") {
+        e.preventDefault();
+        nextTrack();
+        return;
+      }
+
+      if (e.shiftKey) return;
+
       if (e.code === "Space" || e.key === " ") {
         e.preventDefault();
         togglePlayIntermission();
@@ -1122,7 +1228,7 @@ export function useAudioEngine({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [playSfx, stopAll, togglePlayIntermission]);
+  }, [nextTrack, playSfx, previousTrack, stopAll, togglePlayIntermission]);
 
   // Cleanup on unmount
   useEffect(() => {
@@ -1152,11 +1258,14 @@ export function useAudioEngine({
     setPlayerVolume,
     fallbackSynthEnabled,
     setFallbackSynthEnabled,
+    sfxLoadStatus,
     activeSfx,
     playSfx,
     currentTrack,
     currentTrackIndex,
     selectTrack,
+    previousTrack,
+    nextTrack,
     isPlayerPlaying,
     isPlayerDucked,
     isFadingOut,
@@ -1170,6 +1279,8 @@ export function useAudioEngine({
     skipIntermissionBy,
     fadeOutPlayer,
     stopAll,
+    shuffle,
+    setShuffle,
     loopTrack,
     setLoopTrack,
     loopPlaylist,

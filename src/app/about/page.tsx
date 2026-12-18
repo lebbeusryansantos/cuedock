@@ -34,13 +34,13 @@ const REPO_URL = "https://github.com/lebbeusryansantos/event-soundboard";
 const config = soundsData as EventConfig;
 
 export const metadata: Metadata = {
-  title: `About · ${config.eventTitle || "Event Soundboard & Intermission Player"}`,
+  title: `About · ${config.eventTitle || "CrowdCue"}`,
   description:
-    "How Holiday Party Deck was built: a zero-backend, config-driven Next.js & TypeScript soundboard with dual-channel auto-ducking, Wake Lock, and instant intermission cues.",
+    "How CrowdCue was built: a zero-backend, config-driven Next.js & TypeScript live event soundboard and audio queue player with dual-channel auto-ducking and instant Web Audio playback.",
   openGraph: {
-    title: "Holiday Party Deck — Zero-Backend Event Soundboard Case Study",
+    title: "CrowdCue — Zero-Backend Live Event Soundboard & Audio Deck",
     description:
-      "Built to kill awkward party silences: dual-channel auto-ducking, instant SFX override, 1.5s fade-out, named timestamp cues, and zero backend servers.",
+      "Built for every live event — family gatherings, board game nights, school assemblies, trivia nights, org programs, and parties. Zero YouTube tabs, zero lag.",
     type: "website",
   },
 };
@@ -58,7 +58,7 @@ const STACK_ITEMS = [
     name: "TypeScript",
     role: "Strict end-to-end safety",
     detail:
-      "Interfaces in src/types/audio.ts validate pads, tracks, cues, color tokens, and synth presets at build time so live parties stay bug-free.",
+      "Interfaces in src/types/audio.ts validate pads, audio tracks, cues, color tokens, and synth presets at build time so live events stay bug-free.",
     icon: Code2,
     tint: "bg-sky-500/12 text-sky-600 dark:text-sky-400",
   },
@@ -66,7 +66,7 @@ const STACK_ITEMS = [
     name: "Tailwind CSS v4",
     role: "iOS-inspired responsive UI",
     detail:
-      "Powers frosted-glass headers and docks (backdrop-blur-xl), tactile squircle pads, mobile 2-column / desktop two-pane grids, and dark mode.",
+      "Powers frosted-glass headers and docks (backdrop-blur-xl), tactile squircle pads, mobile 2-column / desktop 3×3 grids, and dark mode.",
     icon: Palette,
     tint: "bg-teal-500/12 text-teal-600 dark:text-teal-400",
   },
@@ -74,15 +74,15 @@ const STACK_ITEMS = [
     name: "Lucide React",
     role: "Crisp tree-shaken icons",
     detail:
-      "Provides clean iconography across the dock, mixer, player, and 19 explicitly mapped pad icons in PadIcon.tsx.",
+      "Provides clean iconography across the dock, mixer, audio queue player, and 19 explicitly mapped pad icons in PadIcon.tsx.",
     icon: Sparkles,
     tint: "bg-amber-500/12 text-amber-600 dark:text-amber-400",
   },
   {
     name: "Web Audio API",
-    role: "Zero-lag AudioBuffer SFX + synth",
+    role: "Eager AudioBuffer SFX + synth",
     detail:
-      "Pre-decodes all 9 SFX MP3s into RAM with automatic leading-silence skipping for instant zero-lag playback, plus powers fallbackSynth.ts.",
+      "Fetches and decodes all 9 SFX MP3s in parallel into RAM with automatic leading-silence skipping for instant playback, plus powers fallbackSynth.ts.",
     icon: AudioLines,
     tint: "bg-violet-500/12 text-violet-600 dark:text-violet-400",
   },
@@ -90,7 +90,7 @@ const STACK_ITEMS = [
     name: "HTML5 Audio + Wake Lock + Vibration",
     role: "Native device ergonomics",
     detail:
-      "Handles dual-channel playback, keeps host phones awake over HTTPS (Screen Wake Lock API), and adds subtle Android tap haptics.",
+      "Powers the dual-channel audio queue, keeps host phones awake over HTTPS (Screen Wake Lock API), and adds subtle Android tap haptics.",
     icon: Smartphone,
     tint: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
   },
@@ -98,7 +98,7 @@ const STACK_ITEMS = [
     name: "Antigravity IDE",
     role: "AI-assisted engineering",
     detail:
-      "Accelerated clean modular scaffolding, strict TypeScript verification, documentation audits, and rapid iteration from concept to live deploy.",
+      "Accelerated clean modular scaffolding, strict TypeScript verification, audio latency forensics, and rapid iteration from concept to live deploy.",
     icon: Wand2,
     tint: "bg-rose-500/12 text-rose-600 dark:text-rose-400",
   },
@@ -127,7 +127,7 @@ const TIMELINE = [
     badge: "Milestone 1",
     upcoming: false,
     description:
-      "Defined the real-world party-host requirements: single-channel SFX override, Christmas soundtrack with named timestamp cues, panic Stop All, and a mobile-first iOS look for both Android phones and laptops.",
+      "Defined the real-world live-host requirements: single-channel SFX override, background audio with named timestamp cues, panic Stop All, and a mobile-first iOS look for both Android phones and laptops.",
   },
   {
     date: "Dec 17, 2026",
@@ -143,31 +143,31 @@ const TIMELINE = [
     badge: "4a55446",
     upcoming: false,
     description:
-      "Authored a 651-line README.md documenting every single file, hook, component, button, audio scenario, and 9 step-by-step tutorials from start to finish.",
-  },
-  {
-    date: "Dec 18, 2026",
-    title: "MP3-Only Streamline, Spotify Quick-Jump & /about Showcase",
-    badge: "3e8416c",
-    upcoming: false,
-    description:
-      "Switched default intermission config to lightweight .mp3 audio files, added optional Spotify Quick Launch pills (hidden when empty), and shipped this LinkedIn-ready /about case study.",
+      "Authored a full beginner-friendly README.md documenting every file, hook, component, control, audio scenario, and step-by-step tutorials.",
   },
   {
     date: "Dec 18, 2026",
     title: "9-Pad 3×3 Deck & Low-Latency Web Audio Engine",
+    badge: "0d9b6c5",
+    upcoming: false,
+    description:
+      "Trimmed SFX to 9 real MP3 pads (1–9 hotkeys), audited all 9 files (discovering 159–1,952 ms of leading silence), and upgraded SFX playback to pre-decoded Web Audio AudioBuffers with non-destructive silence trimming.",
+  },
+  {
+    date: "Dec 18, 2026",
+    title: "Rebrand to CrowdCue, Audio-Only Queue & Eager Preload",
     badge: "Current Release",
     upcoming: false,
     description:
-      "Trimmed SFX to 9 real MP3 pads (1–9 hotkeys), diagnosed 159–1,952 ms of baked-in MP3 leading silence, and upgraded SFX playback to pre-decoded Web Audio AudioBuffers with automatic non-destructive silence trimming.",
+      "Rebranded to CrowdCue for all live events, removed all video/TV-mode bloat, upgraded to a Spotify-style audio queue (Prev/Next, Shuffle, Loop, multi-file local audio drop), and added eager parallel AudioBuffer preloading with per-pad readiness indicators.",
   },
   {
     date: "Next Milestone",
-    title: "Live Christmas Party Field Test & Post-Holiday LinkedIn Launch",
+    title: "Live Event Field Testing & Portfolio Launch",
     badge: "Upcoming",
     upcoming: true,
     description:
-      "Field-testing live audio balance, crowd timing, and real MP3 packs during the Christmas party — followed by publishing practical lessons learned.",
+      "Field-testing live audio balance, crowd timing, and real event soundtracks across gatherings and school/org programs — followed by sharing lessons learned.",
   },
 ];
 
@@ -238,22 +238,22 @@ export default function AboutPage() {
           />
 
           <div className="relative z-10 max-w-3xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-rose-500/25 bg-rose-500/10 px-3 py-1 text-[12px] font-semibold text-rose-700 dark:text-rose-300">
+            <div className="inline-flex items-center gap-2 rounded-full border border-sky-500/25 bg-sky-500/10 px-3 py-1 text-[12px] font-semibold text-sky-700 dark:text-sky-300">
               <Sparkles className="h-3.5 w-3.5" />
-              <span>Case Study · Zero-Backend Web App</span>
+              <span>Case Study · Zero-Backend Audio Web App</span>
             </div>
 
             <h1 className="mt-4 text-3xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-4xl lg:text-[42px] lg:leading-[1.12]">
-              Built to kill awkward party silences — zero YouTube tabs, zero lag.
+              Built to kill awkward live-event silences — zero YouTube tabs, zero lag.
             </h1>
 
             <p className="mt-4 text-[15.5px] leading-relaxed text-zinc-600 dark:text-zinc-300 sm:text-[16.5px]">
-              <strong>{config.eventTitle}</strong> is a config-driven Event
-              Soundboard &amp; Intermission Player engineered in Next.js and
-              TypeScript for live hosts on phones and laptops. Trigger instant
-              sound effects over background music with smooth auto-ducking,
-              jump directly to named song cues, and re-skin the entire app for
-              any future event by editing one JSON file.
+              <strong>{config.eventTitle}</strong> is a pure-audio,
+              config-driven live event soundboard and audio queue deck built for
+              family gatherings, board game nights, school assemblies, trivia
+              nights, org programs, and parties. Fire instant pre-decoded SFX
+              over background music with smooth auto-ducking, queue local MP3s
+              on the fly, and re-theme the entire deck by editing one JSON file.
             </p>
 
             <div className="mt-6 flex flex-wrap items-center gap-2.5">
@@ -292,7 +292,7 @@ export default function AboutPage() {
                 0
               </div>
               <div className="mt-0.5 text-[12px] font-medium text-zinc-500 dark:text-zinc-400">
-                Env Vars / API Keys
+                Env Vars / Video Bloat
               </div>
             </div>
             <div className="rounded-2xl border border-zinc-200/75 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-950/60 p-3.5">
@@ -308,7 +308,7 @@ export default function AboutPage() {
                 {sfxCount} + {trackCount}
               </div>
               <div className="mt-0.5 text-[12px] font-medium text-zinc-500 dark:text-zinc-400">
-                SFX Pads + Intermission Slots
+                SFX Pads + Default Deck Slot
               </div>
             </div>
           </div>
@@ -321,8 +321,8 @@ export default function AboutPage() {
               The Problem → The Solution
             </h2>
             <p className="mt-1 text-[14px] text-zinc-500 dark:text-zinc-400">
-              Hosting party games shouldn&apos;t feel like defusing a bomb across
-              ten browser tabs.
+              Hosting a live program, trivia night, or family game shouldn&apos;t
+              feel like defusing a bomb across ten browser tabs.
             </p>
           </div>
 
@@ -340,20 +340,20 @@ export default function AboutPage() {
                   <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500/70" />
                   <span>
                     Flipping through 10 browser tabs just to find a drumroll or
-                    wrong-answer buzzer after the joke already passed.
+                    wrong-answer buzzer after the moment already passed.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500/70" />
                   <span>
-                    Surprise YouTube ads blasting mid-intermission or abrupt
-                    pauses killing the vibe between games.
+                    Surprise YouTube ads blasting mid-break or abrupt cuts
+                    killing the room energy between segments.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500/70" />
                   <span>
-                    Squinting at tiny web players on a phone screen that keeps
+                    Squinting at tiny players on a phone screen that keeps
                     auto-locking every 30 seconds.
                   </span>
                 </li>
@@ -365,22 +365,22 @@ export default function AboutPage() {
               <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
                 <CheckCircle2 className="h-5 w-5" />
                 <h3 className="text-[15px] font-semibold">
-                  After: One Thumb-Friendly Live Deck
+                  After: One Thumb-Friendly Audio Deck
                 </h3>
               </div>
               <ul className="mt-4 space-y-2.5 text-[13.5px] leading-relaxed text-zinc-600 dark:text-zinc-300">
                 <li className="flex items-start gap-2.5">
                   <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
                   <span>
-                    Dual-channel audio with instant single-channel SFX override,
+                    Dual-channel audio with instant pre-decoded SFX override,
                     smooth 25% auto-ducking, and a clean 1.5s fade-out.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
                   <span>
-                    Built-in MP3 intermission player with clickable named
-                    timestamp cues (Chorus, Beat Drop, Calm Outro) and auto-loop.
+                    Spotify-style local audio queue (Prev/Next, Shuffle, Loop,
+                    multi-file `.mp3` / `.wav` drop) with optional named cues.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
@@ -403,8 +403,8 @@ export default function AboutPage() {
               How It Works — Stack &amp; Architecture
             </h2>
             <p className="mt-1 text-[14px] text-zinc-500 dark:text-zinc-400">
-              Every tool chosen intentionally to keep the bundle lean, fast, and
-              maintenance-free.
+              Every tool chosen intentionally to keep the bundle lean, pure
+              audio, and maintenance-free.
             </p>
           </div>
 
@@ -447,8 +447,8 @@ export default function AboutPage() {
               Real-Life Evolution Log
             </h2>
             <p className="mt-1 text-[14px] text-zinc-500 dark:text-zinc-400">
-              From initial party-host scoping to live deployment — verified
-              against actual Git history.
+              From initial live-host scoping to CrowdCue — verified against
+              actual Git history.
             </p>
           </div>
 
@@ -525,7 +525,6 @@ export default function AboutPage() {
                 </p>
               </div>
 
-              {/* Mini Volume Envelope Diagram */}
               <div className="mt-4 rounded-xl border border-zinc-200/75 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/70 p-3">
                 <div className="mb-2 flex items-center justify-between font-mono text-[10px] text-zinc-500 dark:text-zinc-400">
                   <span>100% Music</span>
@@ -564,8 +563,8 @@ export default function AboutPage() {
                   Config-Driven Reusability
                 </h3>
                 <p className="mt-1.5 text-[13px] leading-relaxed text-zinc-600 dark:text-zinc-300">
-                  Turn this Christmas deck into a Birthday, Trivia Night, or Org
-                  Event deck in minutes by editing{" "}
+                  Re-theme CrowdCue for Trivia Nights, School Assemblies, Game
+                  Nights, or Org Programs by editing{" "}
                   <code className="rounded bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 text-[11.5px]">
                     src/data/sounds.json
                   </code>{" "}
@@ -575,10 +574,10 @@ export default function AboutPage() {
 
               <pre className="mt-4 overflow-x-auto rounded-xl border border-zinc-200/75 dark:border-zinc-800 bg-zinc-950 p-3 font-mono text-[11px] leading-relaxed text-zinc-200">
 {`{
-  "eventTitle": "Trivia Night Live",
-  "sfxPads": [{ "id": "ding", "hotkey": "1" }],
+  "eventTitle": "CrowdCue",
+  "sfxPads": [{ "id": "airhorn", "hotkey": "6" }],
   "intermissionTracks": [{
-    "src": "/audio/lounge-break.mp3",
+    "src": "/audio/main-soundtrack.mp3",
     "cues": [{ "label": "Beat Drop", "time": 75 }]
   }]
 }`}
@@ -596,7 +595,7 @@ export default function AboutPage() {
                 </h3>
                 <p className="mt-1.5 text-[13px] leading-relaxed text-zinc-600 dark:text-zinc-300">
                   Designed around everything that usually goes wrong during live
-                  demos and parties:
+                  programs and parties:
                 </p>
               </div>
 
@@ -607,12 +606,12 @@ export default function AboutPage() {
                   airhorn mid-search.
                 </li>
                 <li>
-                  • <strong>Linux-safe paths:</strong> Lowercase media paths &amp;
-                  graceful 404 toasts prevent live crashes.
+                  • <strong>Auto silence trim:</strong> Skips 159–1,952 ms of
+                  baked-in MP3 dead air non-destructively at decode time.
                 </li>
                 <li>
-                  • <strong>Instant local drop:</strong> Drag any MP3 straight
-                  into browser memory mid-party with no redeploy.
+                  • <strong>Audio-only local queue:</strong> Drop multiple MP3s
+                  mid-event while cleanly blocking accidental video drops.
                 </li>
               </ul>
             </div>
@@ -641,17 +640,16 @@ export default function AboutPage() {
               <li className="flex items-start gap-2.5">
                 <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-500" />
                 <span>
-                  <strong>Post-Christmas Live Audio Pack Tuning:</strong>{" "}
-                  Balancing real-world per-pad volumes and cue points after the
-                  live holiday party test.
+                  <strong>Live Event Audio Pack Tuning:</strong> Refining
+                  per-pad loudness and named cue points after real crowd tests.
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
                 <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-500" />
                 <span>
                   <strong>Reusable Event Preset Switcher:</strong> One-click
-                  presets (Christmas, Birthday, Trivia Night, Org Event) built
-                  on the same JSON schema.
+                  presets (Game Night, School Assembly, Trivia, Party) built on
+                  the same JSON schema.
                 </span>
               </li>
             </ul>

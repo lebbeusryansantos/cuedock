@@ -1,17 +1,24 @@
 "use client";
 
 import { PadIcon } from "@/components/PadIcon";
-import type { ActiveSfxState, SoundPadItem } from "@/types/audio";
+import type { ActiveSfxState, PadLoadStatus, SoundPadItem } from "@/types/audio";
 import { formatRemaining, getAccentStyle } from "@/utils/format";
 
 interface SoundPadProps {
   pad: SoundPadItem;
   activeSfx: ActiveSfxState | null;
+  loadStatus?: PadLoadStatus;
   onTrigger: (pad: SoundPadItem) => void;
 }
 
-export function SoundPad({ pad, activeSfx, onTrigger }: SoundPadProps) {
+export function SoundPad({
+  pad,
+  activeSfx,
+  loadStatus = "ready",
+  onTrigger,
+}: SoundPadProps) {
   const isActive = activeSfx?.id === pad.id;
+  const isLoading = loadStatus === "loading";
   const progressPct = isActive ? Math.round(activeSfx.progress * 1000) / 10 : 0;
   const accent = getAccentStyle(pad.accentColor);
 
@@ -53,7 +60,7 @@ export function SoundPad({ pad, activeSfx, onTrigger }: SoundPadProps) {
         </div>
       )}
 
-      {/* Top Row: Icon + Hotkey / Live Equalizer */}
+      {/* Top Row: Icon + Loading Dot / Hotkey / Live Equalizer */}
       <div className="relative z-10 flex items-start justify-between gap-2">
         <span
           className={[
@@ -63,10 +70,22 @@ export function SoundPad({ pad, activeSfx, onTrigger }: SoundPadProps) {
             isActive ? "scale-105" : "group-hover:scale-105",
           ].join(" ")}
         >
-          <PadIcon name={pad.icon} className="h-[18px] w-[18px]" strokeWidth={2.1} />
+          <PadIcon
+            name={pad.icon}
+            className="h-[18px] w-[18px]"
+            strokeWidth={2.1}
+          />
         </span>
 
         <div className="flex items-center gap-1.5">
+          {!isActive && isLoading && (
+            <span
+              title="Preloading audio buffer…"
+              aria-label="Preloading audio"
+              className="inline-block h-2 w-2 rounded-full bg-amber-400/90 animate-pulse"
+            />
+          )}
+
           {isActive ? (
             <div className="flex items-center gap-1.5 rounded-full bg-zinc-900/8 dark:bg-white/10 px-2 py-0.5">
               {/* Tiny animated level indicator */}

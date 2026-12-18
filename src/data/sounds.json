@@ -1,6 +1,6 @@
 {
-  "eventTitle": "Holiday Party Deck",
-  "eventSubtitle": "Christmas Soundboard & Intermission Player",
+  "eventTitle": "CrowdCue",
+  "eventSubtitle": "Live Event Soundboard & Audio Deck",
   "categories": [
     "Reactions / SFX",
     "Games",
@@ -127,52 +127,13 @@
   ],
   "intermissionTracks": [
     {
-      "id": "christmas-lofi",
-      "title": "Christmas Aesthetic Lo-Fi",
-      "artist": "Main Christmas Soundtrack",
-      "category": "Christmas",
-      "type": "audio",
-      "src": "/audio/christmas-aesthetic-lofi.mp3",
+      "id": "main-soundtrack",
+      "title": "Main Soundtrack",
+      "artist": "Drop main-soundtrack.mp3 into public/audio/",
+      "category": "General",
+      "src": "/audio/main-soundtrack.mp3",
       "defaultVolume": 0.85,
-      "durationHintSec": 195,
-      "cues": [
-        { "label": "Warm Intro", "time": 0 },
-        { "label": "Chorus", "time": 42 },
-        { "label": "Beat Drop", "time": 75 },
-        { "label": "Calm Outro", "time": 150 }
-      ]
-    },
-    {
-      "id": "cozy-fireplace-carols",
-      "title": "Cozy Fireplace & Carols",
-      "artist": "Winter Lounge Ambience",
-      "category": "Christmas",
-      "type": "audio",
-      "src": "/audio/cozy-fireplace-carols.mp3",
-      "defaultVolume": 0.8,
-      "durationHintSec": 240,
-      "cues": [
-        { "label": "Crackling Fire", "time": 0 },
-        { "label": "Acoustic Carols", "time": 55 },
-        { "label": "Piano Bridge", "time": 128 },
-        { "label": "Soft Fade", "time": 205 }
-      ]
-    },
-    {
-      "id": "upbeat-holiday-jazz",
-      "title": "Upbeat Holiday Jazz",
-      "artist": "Festive Swing & Lounge",
-      "category": "Christmas",
-      "type": "audio",
-      "src": "/audio/upbeat-holiday-jazz.mp3",
-      "defaultVolume": 0.75,
-      "durationHintSec": 180,
-      "cues": [
-        { "label": "Opening Groove", "time": 0 },
-        { "label": "Brass Solo", "time": 38 },
-        { "label": "Peak Swing", "time": 92 },
-        { "label": "Smooth Outro", "time": 148 }
-      ]
+      "cues": []
     }
   ],
   "spotifyPlaylists": []

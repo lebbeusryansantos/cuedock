@@ -1,3 +1,0 @@
-# Place local intermission video files (.mp4, .webm) here.
-# They are served at /video/<filename>.
-# Tip: Keep Git repo lightweight — host large videos externally and paste direct URLs into src/data/sounds.json.

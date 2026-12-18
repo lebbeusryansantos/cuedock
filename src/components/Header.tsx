@@ -362,6 +362,12 @@ export function Header({
                   </span>
                   <span>
                     <kbd className="rounded bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 font-mono text-[10px]">
+                      Shift+←/→
+                    </kbd>{" "}
+                    Prev/Next
+                  </span>
+                  <span>
+                    <kbd className="rounded bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 font-mono text-[10px]">
                       Esc
                     </kbd>{" "}
                     Stop All

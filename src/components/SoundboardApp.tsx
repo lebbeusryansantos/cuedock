@@ -12,28 +12,25 @@ import { useWakeLock } from "@/hooks/useWakeLock";
 import type {
   EventConfig,
   IntermissionTrack,
-  MediaType,
   ToastMessage,
 } from "@/types/audio";
 
 const THEME_STORAGE_KEY = "soundboard:theme";
 
+const VIDEO_EXT_REGEX = /\.(mp4|mov|mkv|webm|avi|m4v|wmv|flv)$/i;
+const AUDIO_EXT_REGEX = /\.(mp3|wav|m4a|ogg|aac|flac)$/i;
+
 interface SoundboardAppProps {
   config: EventConfig;
 }
 
-function detectMediaType(file: File): MediaType {
-  if (file.type.startsWith("video/")) return "video";
-  const lower = file.name.toLowerCase();
-  if (
-    lower.endsWith(".mp4") ||
-    lower.endsWith(".webm") ||
-    lower.endsWith(".mov") ||
-    lower.endsWith(".m4v")
-  ) {
-    return "video";
-  }
-  return "audio";
+function isVideoFile(file: File): boolean {
+  return file.type.startsWith("video/") || VIDEO_EXT_REGEX.test(file.name);
+}
+
+function isAudioFile(file: File): boolean {
+  if (isVideoFile(file)) return false;
+  return file.type.startsWith("audio/") || AUDIO_EXT_REGEX.test(file.name);
 }
 
 function stripExtension(filename: string): string {
@@ -53,7 +50,7 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState<string>("");
 
-  // Intermission playlist (config tracks + runtime dropped local files)
+  // Audio queue (config tracks + runtime dropped local audio files)
   const [localTracks, setLocalTracks] = useState<IntermissionTrack[]>([]);
   const objectUrlsRef = useRef<Map<string, string>>(new Map());
 
@@ -74,7 +71,6 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
     (toast: Omit<ToastMessage, "id">) => {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       setToasts((prev) => {
-        // Deduplicate identical recent toast titles to prevent spam on rapid taps
         const filtered = prev.filter((item) => item.title !== toast.title);
         return [...filtered.slice(-2), { ...toast, id }];
       });
@@ -165,7 +161,7 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
     });
   }, [config.sfxPads, selectedCategory, searchQuery]);
 
-  // Combined intermission playlist
+  // Combined audio queue
   const allTracks = useMemo(
     () => [...config.intermissionTracks, ...localTracks],
     [config.intermissionTracks, localTracks]
@@ -180,37 +176,44 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
     onToast: pushToast,
   });
 
-  // Add local dropped / picked files into temporary browser memory
+  // Add local dropped / picked audio files into temporary browser memory (strictly blocking video)
   const handleAddLocalFiles = useCallback(
     (fileList: FileList | File[]) => {
       const files = Array.from(fileList);
-      const valid = files.filter((f) => {
-        const lower = f.name.toLowerCase();
-        return (
-          f.type.startsWith("audio/") ||
-          f.type.startsWith("video/") ||
-          /\.(mp3|wav|m4a|ogg|mp4|webm|mov)$/i.test(lower)
-        );
-      });
+      const hasVideo = files.some((f) => isVideoFile(f));
+      const validAudio = files.filter((f) => isAudioFile(f));
 
-      if (valid.length === 0) {
+      if (hasVideo) {
         pushToast({
-          title: "Unsupported file format",
-          detail: "Drop an .mp3, .wav, .m4a, .mp4, or .webm file.",
+          title:
+            "Audio files only — video files (.mp4, etc.) are not supported.",
+          detail:
+            validAudio.length > 0
+              ? `Queued ${validAudio.length} audio file${validAudio.length === 1 ? "" : "s"} and skipped video.`
+              : "Please choose .mp3, .wav, .m4a, or .ogg audio files.",
           tone: "warning",
         });
+      }
+
+      if (validAudio.length === 0) {
+        if (!hasVideo) {
+          pushToast({
+            title: "Unsupported file format",
+            detail: "Drop or pick .mp3, .wav, .m4a, or .ogg audio files.",
+            tone: "warning",
+          });
+        }
         return;
       }
 
-      const created: IntermissionTrack[] = valid.map((file) => {
+      const created: IntermissionTrack[] = validAudio.map((file) => {
         const id = `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
         const url = URL.createObjectURL(file);
         objectUrlsRef.current.set(id, url);
         return {
           id,
           title: stripExtension(file.name),
-          artist: "Local File (Temporary)",
-          type: detectMediaType(file),
+          artist: "Local Audio (Temporary)",
           src: url,
           defaultVolume: 1,
           cues: [],
@@ -220,31 +223,28 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
 
       const nextIndex = config.intermissionTracks.length + localTracks.length;
       setLocalTracks((prev) => [...prev, ...created]);
-      // Select and auto-play the first newly dropped track on next tick
+      // Select and start the first newly queued audio file once state commits
       window.setTimeout(() => {
         audio.selectTrack(nextIndex, true);
       }, 20);
 
       pushToast({
-        title: `Added ${created.length === 1 ? `"${created[0].title}"` : `${created.length} local files`}`,
-        detail: "Playing from temporary browser memory · resets on page refresh.",
+        title: `Queued ${created.length === 1 ? `"${created[0].title}"` : `${created.length} local audio tracks`}`,
+        detail: "Stored in temporary browser memory · resets on refresh.",
         tone: "info",
       });
     },
     [audio, config.intermissionTracks.length, localTracks.length, pushToast]
   );
 
-  const handleRemoveLocalTrack = useCallback(
-    (trackId: string) => {
-      const url = objectUrlsRef.current.get(trackId);
-      if (url) {
-        URL.revokeObjectURL(url);
-        objectUrlsRef.current.delete(trackId);
-      }
-      setLocalTracks((prev) => prev.filter((t) => t.id !== trackId));
-    },
-    []
-  );
+  const handleRemoveLocalTrack = useCallback((trackId: string) => {
+    const url = objectUrlsRef.current.get(trackId);
+    if (url) {
+      URL.revokeObjectURL(url);
+      objectUrlsRef.current.delete(trackId);
+    }
+    setLocalTracks((prev) => prev.filter((t) => t.id !== trackId));
+  }, []);
 
   return (
     <div className="flex min-h-dvh flex-col bg-zinc-50 dark:bg-zinc-950">
@@ -306,10 +306,12 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
             <Disc3
               className={[
                 "h-4 w-4",
-                audio.isPlayerPlaying ? "animate-spin [animation-duration:4s] text-sky-500" : "",
+                audio.isPlayerPlaying
+                  ? "animate-spin [animation-duration:4s] text-sky-500"
+                  : "",
               ].join(" ")}
             />
-            <span>Intermission</span>
+            <span>Audio Queue</span>
           </button>
         </div>
       </div>
@@ -319,9 +321,7 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
         {/* Left Pane: SFX Soundboard */}
         <section
           aria-label="Soundboard pads"
-          className={
-            mobileTab === "soundboard" ? "block" : "hidden lg:block"
-          }
+          className={mobileTab === "soundboard" ? "block" : "hidden lg:block"}
         >
           {/* Category Filter Pills + Compact Search Bar */}
           <div className="mb-3.5 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
@@ -378,6 +378,7 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
                   key={pad.id}
                   pad={pad}
                   activeSfx={audio.activeSfx}
+                  loadStatus={audio.sfxLoadStatus[pad.id]}
                   onTrigger={audio.playSfx}
                 />
               ))}
@@ -404,7 +405,7 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
           )}
         </section>
 
-        {/* Right Pane: Intermission Player (always mounted so background music persists) */}
+        {/* Right Pane: Audio Queue Player (always mounted so background music persists) */}
         <aside
           className={[
             "lg:sticky lg:top-20",
@@ -417,6 +418,8 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
             currentTrack={audio.currentTrack}
             currentTrackIndex={audio.currentTrackIndex}
             onSelectTrack={audio.selectTrack}
+            onPreviousTrack={audio.previousTrack}
+            onNextTrack={audio.nextTrack}
             isPlaying={audio.isPlayerPlaying}
             isDucked={audio.isPlayerDucked}
             isFadingOut={audio.isFadingOut}
@@ -426,8 +429,8 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
             onTogglePlay={audio.togglePlayIntermission}
             onSeek={audio.seekIntermission}
             onSkipBy={audio.skipIntermissionBy}
-            onFadeOut={() => audio.fadeOutPlayer(1500)}
-            onStopAll={audio.stopAll}
+            shuffle={audio.shuffle}
+            onToggleShuffle={() => audio.setShuffle((v) => !v)}
             loopTrack={audio.loopTrack}
             onToggleLoopTrack={() => audio.setLoopTrack((v) => !v)}
             loopPlaylist={audio.loopPlaylist}

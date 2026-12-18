@@ -82,7 +82,7 @@ export function BottomDock({
                   <span className="truncate">
                     {activeSfx && currentTrack
                       ? `BG: ${currentTrack.title}`
-                      : "Intermission playing"}
+                      : "Audio deck playing"}
                   </span>
                   {isPlayerDucked && (
                     <span className="shrink-0 rounded-full bg-sky-500/15 px-1.5 py-0.2 text-[10px] font-semibold text-sky-700 dark:text-sky-300">
@@ -101,7 +101,7 @@ export function BottomDock({
                     ? activeSfx.isFallback
                       ? "Demo synth preview"
                       : "SFX channel active"
-                    : "Intermission paused"}
+                    : "Audio deck paused"}
                 </span>
               )}
             </div>
@@ -115,11 +115,9 @@ export function BottomDock({
             type="button"
             onClick={onTogglePlay}
             aria-label={
-              isPlayerPlaying
-                ? "Pause intermission player"
-                : "Play intermission player"
+              isPlayerPlaying ? "Pause audio deck" : "Play audio deck"
             }
-            title="Play / Pause Intermission (Space)"
+            title="Play / Pause Audio Deck (Space)"
             className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-zinc-200/90 dark:border-zinc-800 bg-zinc-100/90 dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 transition-all hover:bg-zinc-200/80 dark:hover:bg-zinc-800 active:scale-95"
           >
             {isPlayerPlaying ? (
@@ -134,7 +132,7 @@ export function BottomDock({
             type="button"
             onClick={onFadeOut}
             disabled={!isPlayerPlaying || isFadingOut}
-            title="Smoothly fade out & pause Intermission Player over 1.5s"
+            title="Smoothly fade out & pause Audio Deck over 1.5s"
             className={[
               "inline-flex h-11 items-center gap-1.5 rounded-xl border px-3 text-[12.5px] font-semibold transition-all active:scale-95",
               isFadingOut
