@@ -143,7 +143,8 @@ function buildPresetNotes(
 export function playFallbackSynth(
   preset: FallbackSynthPreset = "chime",
   durationSec = 1.6,
-  volume = 0.8
+  volume = 0.8,
+  destinationNode?: AudioNode | null
 ): FallbackPlaybackHandle {
   const safeDuration = clamp(durationSec, 0.8, 4.0);
   const ctx = getSharedAudioContext();
@@ -164,7 +165,7 @@ export function playFallbackSynth(
   const masterGain = ctx.createGain();
   const baseScale = 0.22; // Keep placeholder tones gentle and unobtrusive
   masterGain.gain.setValueAtTime(clamp(volume, 0, 1) * baseScale, now);
-  masterGain.connect(ctx.destination);
+  masterGain.connect(destinationNode ?? ctx.destination);
 
   const oscillators: OscillatorNode[] = [];
   const notes = buildPresetNotes(preset, safeDuration);

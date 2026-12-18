@@ -24,10 +24,13 @@ interface HeaderProps {
   eventSubtitle?: string;
   channelMode: ChannelMode;
   onChannelModeChange: (mode: ChannelMode) => void;
+  masterVolume: number;
+  onMasterVolumeChange: (v: number) => void;
   sfxVolume: number;
   onSfxVolumeChange: (v: number) => void;
   playerVolume: number;
   onPlayerVolumeChange: (v: number) => void;
+  onResetMixer: () => void;
   fallbackSynthEnabled: boolean;
   onFallbackSynthChange: (enabled: boolean) => void;
   safeMode: boolean;
@@ -47,10 +50,13 @@ export function Header({
   eventSubtitle,
   channelMode,
   onChannelModeChange,
+  masterVolume,
+  onMasterVolumeChange,
   sfxVolume,
   onSfxVolumeChange,
   playerVolume,
   onPlayerVolumeChange,
+  onResetMixer,
   fallbackSynthEnabled,
   onFallbackSynthChange,
   safeMode,
@@ -87,7 +93,7 @@ export function Header({
 
   return (
     <header className="sticky top-0 z-30 shrink-0 border-b border-zinc-200/80 dark:border-white/[0.07] bg-white/80 dark:bg-[#0b0d14]/82 backdrop-blur-2xl min-[720px]:relative">
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:h-16 sm:px-5">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 xl:h-15 sm:px-5">
         {/* Brand / Event Title + Console Status LED */}
         <div className="flex min-w-0 items-center gap-2.5">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-rose-500 via-orange-500 to-amber-500 text-white shadow-[0_2px_10px_rgba(244,63,94,0.32)] ring-1 ring-white/25">
@@ -302,8 +308,51 @@ export function Header({
                 </p>
               </div>
 
-              {/* Independent Volume Sliders */}
-              <div className="space-y-3.5 border-t border-zinc-200/80 dark:border-zinc-800 pt-3.5">
+              {/* Independent Volume Sliders (synced live with docked DJ Mixer) */}
+              <div className="space-y-3 border-t border-zinc-200/80 dark:border-zinc-800 pt-3.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                    Channel Levels
+                  </span>
+                  <button
+                    type="button"
+                    onClick={onResetMixer}
+                    className="rounded-md px-1.5 py-0.5 font-mono text-[10px] font-semibold text-sky-600 dark:text-sky-400 hover:bg-sky-500/10"
+                  >
+                    Reset Mixer
+                  </button>
+                </div>
+
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between text-[12px]">
+                    <span className="inline-flex items-center gap-1.5 font-medium text-zinc-700 dark:text-zinc-200">
+                      <SlidersHorizontal className="h-3.5 w-3.5 text-emerald-500" />
+                      Master Volume
+                    </span>
+                    <span className="font-mono text-[11.5px] tabular-nums text-zinc-500 dark:text-zinc-400">
+                      {Math.round(masterVolume * 100)}%
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.01}
+                    value={masterVolume}
+                    onChange={(e) =>
+                      onMasterVolumeChange(Number.parseFloat(e.target.value))
+                    }
+                    aria-label="Master volume"
+                    style={
+                      {
+                        "--slider-pct": `${Math.round(masterVolume * 100)}%`,
+                        "--slider-color": "#10b981",
+                      } as CSSProperties
+                    }
+                    className="ios-slider w-full"
+                  />
+                </div>
+
                 <div>
                   <div className="mb-1.5 flex items-center justify-between text-[12px]">
                     <span className="inline-flex items-center gap-1.5 font-medium text-zinc-700 dark:text-zinc-200">

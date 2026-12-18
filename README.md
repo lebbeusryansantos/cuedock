@@ -31,7 +31,7 @@ Pinned at the top of the screen with a frosted-glass background:
 | **Brand badge, Title, Subtitle & Console Status LED** (`CueDock` / `ON AIR` · `DUCKED` · `STANDBY`) | Title and subtitle are driven by `src/data/sounds.json`; the live hardware LED pill glows emerald (`ON AIR`) when audio plays, cyan (`DUCKED`) while auto-ducking, or muted (`STANDBY`) when idle. |
 | **`Overlay + Auto-Duck` \| `Strict Cut`** *(desktop `lg+` screens)* | Switches how SFX pads interact with the Audio Queue. In **`Overlay + Auto-Duck`** (default), background audio smoothly dips to 25% while an SFX plays, then ramps back to 100%. In **`Strict Cut`**, triggering any pad immediately pauses the background audio. |
 | **`About` button** (`Info` icon) | Opens the dedicated [`/about`](/about) showcase & case-study page. |
-| **`Mixer` button** (`SlidersHorizontal` icon) | Opens the floating **Audio Mixer & Channels** popover (Channel Behavior, `SFX Volume` 0–100% default 85%, `Player Volume` 0–100% default 75%, **`Safe Mode (Hide Risky)`** switch default OFF, `Placeholder Synth` switch default ON, and desktop Keyboard Shortcuts hint). |
+| **`Mixer` button** (`SlidersHorizontal` icon) | Opens the floating **Audio Mixer & Channels** popover (Channel Behavior, `Master` / `SFX` / `Player` volume sliders synced live with the docked DJ Mixer, `Reset Mixer`, **`Safe Mode (Hide Risky)`** switch default OFF, `Placeholder Synth` switch default ON, and desktop Keyboard Shortcuts hint). |
 | **`Keep Awake` / `Awake` button** (`EyeOff` / `Eye` icon) | Uses the Screen Wake Lock API over HTTPS to stop your phone or laptop from sleeping mid-event. |
 | **Theme Toggle** (`Sun` / `Moon` icon) | Switches between **Dark Mode** (default) and **Light Mode**, saved in `localStorage` (`cuedock:theme`). |
 
@@ -72,10 +72,11 @@ Pure HTML5 `<audio>` deck built for background music, walk-in tracks, and break 
 
 ### Sticky Bottom Dock & Mobile Layout
 - **Sticky Bottom Dock:** Always-visible frosted bar with mini Now Playing status (active SFX + `BG:` track + `Ducked 25%` / `Fading…` pills), quick Play/Pause (`Space`), **`Stop SFX`** (`Backspace` — highlights in amber while an SFX is playing and silences only the SFX channel while leaving background music running), **`Fade 1.5s`**, and the thumb-friendly red **`Stop All`** panic button (`Esc`).
-- **Responsive Console Across Phones, iPad & Desktop:**
-  - **Phones (`< 720px`):** Soundboard pads stay front-and-center in a flush `2 + 1` horizontal Bento grid (zero orphan gap), with a floating bottom-right **Quick-Deck pill** opening the frosted-glass **Audio Queue Sheet** (dismiss via backdrop tap, drag handle, `×`, or `Esc`) without interrupting audio.
-  - **iPad Portrait (`720px–1023px`):** Locks to `100dvh` with a permanently pinned **Audio Queue** on the right (internally scrolling only its track list) and an independently scrolling **`1×1` single-column** SFX stack on the left.
-  - **iPad Landscape & Desktop (`1024px+`):** Keeps the locked split-console shell with the **3-column** SFX Launchpad (`1–9` core + `0, -, =` special) on the left and the pinned **Audio Queue** on the right.
+- **Docked Portrait Live DJ Mixer (`DjMixerPanel`):** Anchored cleanly at the base of the right Audio Queue card (and inside the mobile Quick-Deck sheet on `< 720px` phones), featuring **3 side-by-side custom pointer-driven vertical faders** (`SFX` | `MUSIC` | `MASTER`) with notched caps, dB tick marks, double-tap snap-to-100%, 7-segment LED VU meters, tactile hardware **`M` (Mute)** buttons, a **horizontal DJ crossfader (`SFX ◄──[═]──► MUSIC`)** with center-detent snap, and a one-tap **`Reset`** button.
+- **Responsive Zero-Scroll Console Across Phones, iPad & Desktop:**
+  - **Universal `3-Across` Launchpad Grid:** All 4 category blocks (`Comedy & Reactions` `1–3`, `Crowd & Hype` `4–6`, `Games & Suspense` `7–9`, and `Special · Risky` `0, -, =`) render in clean **3-column rows** across Phones, iPad Portrait, iPad Landscape, and Laptops — zero `2 + 1` orphans.
+  - **Phones (`< 720px`):** Compact 3-column Launchpad grid front-and-center with a floating bottom-right **Quick-Deck pill** opening the frosted-glass **Audio Queue + Portrait DJ Mixer Sheet** (dismiss via backdrop tap, drag handle, `×`, or `Esc`).
+  - **iPad Portrait, iPad Landscape & Desktop (`720px+`):** Locks cleanly to `100dvh` with all 4 Launchpad rows on the left and the **Audio Queue + Scrollable Track List + Docked Portrait DJ Mixer** pinned on the right with zero page scrolling.
 
 ---
 
@@ -85,9 +86,10 @@ Pure HTML5 `<audio>` deck built for background music, walk-in tracks, and break 
 - **Non-Destructive Leading-Silence Trimming:** Right after each SFX buffer decodes, `detectLeadingSilenceOffset()` scans PCM samples for the first frame louder than `0.008` (~ `-42 dB`), subtracts a `10 ms` preroll margin so soft starts (`drumroll`, `applause`) never clip, and stores `startOffset`. When you tap a pad, `ctx.resume()` and `source.start(0, startOffset)` fire **synchronously first** before UI updates — skipping 159–1,952 ms of baked-in MP3 dead air without altering your files.
 - **Single-Channel SFX Override:** Tapping a new pad instantly stops the previous SFX without bouncing background ducking back up; tapping the same pad restarts it immediately from `startOffset`.
 - **`Overlay + Auto-Duck` vs. `Strict Cut`:** `auto-duck` smoothly eases background audio down to **25%** over **140 ms** (`1 - (1 - t)^3`) and recovers to **100%** over **380 ms** when the SFX finishes. `strict-cut` pauses background audio immediately on any SFX tap.
-- **Volume Math:**
-  - SFX volume = `clamp(sfxVolume × (pad.defaultVolume ?? 1), 0, 1)`
-  - Audio Queue volume = `clamp(playerVolume × (track.defaultVolume ?? 1) × duckMultiplier × fadeMultiplier, 0, 1)`
+- **Live DJ Mixer & Volume Math:**
+  - Persistent Web Audio SFX bus (`itemGainNode` → `sfxGainNode` → `masterGainNode` → `destination`) updates live mid-clip via `setTargetAtTime(..., 0.015)` with zero clicks.
+  - Center-detent DJ Crossfade curve: `0` = `100% / 100%`; left (`-1..0`) keeps SFX at `100%` and fades Music to `0%`; right (`0..+1`) keeps Music at `100%` and fades SFX to `0%`.
+  - Music volume stays strictly on native `<audio>` (preserving iPadOS lock-screen playback) and sets `audio.muted` when muted or fully crossfaded out.
 - **`Stop SFX Only` (`Backspace` / on-pad `■` pill / dock `Stop SFX`):** Immediately stops any active SFX (`AudioBufferSourceNode`, streaming `HTMLAudioElement`, or demo synth) without pausing or resetting the background Audio Queue, and smoothly ramps auto-ducked background music back up to 100% over 380 ms.
 - **`Fade 1.5s` vs. `Stop All` (`Esc`):** `Fade 1.5s` smoothly eases the Audio Queue volume to `0` over `1500 ms` (`(1 - t)^1.8`), pauses it, and restores baseline gain for the next play. `Stop All` cuts both channels instantaneously.
 
@@ -168,6 +170,7 @@ cuedock/
     ├── components/
     │   ├── AboutClientControls.tsx   # Theme toggle, Copy URL, Back to Top & Now Playing mini-pill (with Stop SFX) for /about
     │   ├── BottomDock.tsx            # Sticky frosted dock (Now Playing, Stop SFX, Fade 1.5s, Stop All)
+    │   ├── DjMixerPanel.tsx          # Portrait DJ Mixer (pointer-driven vertical faders, VU LEDs, mutes, crossfader)
     │   ├── Header.tsx                # Sticky header (CueDock, channel toggle, About, Mixer, Keep Awake, Theme)
     │   ├── IntermissionPlayer.tsx    # Pure-audio Spotify-style queue player + local audio drop
     │   ├── PadIcon.tsx               # Maps 21 Lucide icons by name

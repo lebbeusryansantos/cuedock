@@ -19,8 +19,13 @@ import {
 
 const STORAGE_KEYS = {
   channelMode: "cuedock:channelMode",
+  masterVolume: "cuedock:masterVolume",
+  masterMuted: "cuedock:masterMuted",
   sfxVolume: "cuedock:sfxVolume",
+  sfxMuted: "cuedock:sfxMuted",
   playerVolume: "cuedock:playerVolume",
+  musicMuted: "cuedock:musicMuted",
+  crossfade: "cuedock:crossfade",
   fallbackSynth: "cuedock:fallbackSynth",
 };
 
@@ -30,6 +35,23 @@ const LEGACY_STORAGE_KEYS = {
   playerVolume: "soundboard:playerVolume",
   fallbackSynth: "soundboard:fallbackSynth",
 };
+
+/**
+ * Pioneer-style DJ crossfade curve with center-detent hold:
+ *  - crossfade === 0  -> sfx = 1, music = 1
+ *  - crossfade < 0    -> sfx = 1, music fades down to 0 at -1
+ *  - crossfade > 0    -> music = 1, sfx fades down to 0 at +1
+ */
+function computeCrossfadeGains(crossfade: number): {
+  sfx: number;
+  music: number;
+} {
+  const c = clamp(crossfade, -1, 1);
+  return {
+    sfx: c > 0 ? clamp(1 - c, 0, 1) : 1,
+    music: c < 0 ? clamp(1 + c, 0, 1) : 1,
+  };
+}
 
 const DUCK_LEVEL = 0.25;
 const DUCK_DOWN_MS = 140;
@@ -124,10 +146,15 @@ export function useAudioEngine({
   onTriggerSfx,
   suspendShortcuts = false,
 }: UseAudioEngineParams) {
-  // Channel & volume settings
+  // Channel, DJ mixer & volume settings
   const [channelMode, setChannelModeState] = useState<ChannelMode>("auto-duck");
-  const [sfxVolume, setSfxVolumeState] = useState<number>(0.85);
-  const [playerVolume, setPlayerVolumeState] = useState<number>(0.75);
+  const [masterVolume, setMasterVolumeState] = useState<number>(1);
+  const [masterMuted, setMasterMutedState] = useState<boolean>(false);
+  const [sfxVolume, setSfxVolumeState] = useState<number>(1);
+  const [sfxMuted, setSfxMutedState] = useState<boolean>(false);
+  const [playerVolume, setPlayerVolumeState] = useState<number>(1);
+  const [musicMuted, setMusicMutedState] = useState<boolean>(false);
+  const [crossfade, setCrossfadeState] = useState<number>(0);
   const [fallbackSynthEnabled, setFallbackSynthEnabledState] =
     useState<boolean>(true);
 
@@ -172,6 +199,10 @@ export function useAudioEngine({
     new Map()
   );
 
+  // Persistent Web Audio SFX mixer bus: itemGain -> sfxBusGain -> masterBusGain -> destination
+  const sfxBusGainRef = useRef<GainNode | null>(null);
+  const masterBusGainRef = useRef<GainNode | null>(null);
+
   // Currently playing SFX references
   const activeBufferSourceRef = useRef<AudioBufferSourceNode | null>(null);
   const activeSfxGainRef = useRef<GainNode | null>(null);
@@ -192,8 +223,13 @@ export function useAudioEngine({
   const lastPositionSyncMsRef = useRef<number>(0);
 
   const channelModeRef = useRef(channelMode);
+  const masterVolumeRef = useRef(masterVolume);
+  const masterMutedRef = useRef(masterMuted);
   const sfxVolumeRef = useRef(sfxVolume);
+  const sfxMutedRef = useRef(sfxMuted);
   const playerVolumeRef = useRef(playerVolume);
+  const musicMutedRef = useRef(musicMuted);
+  const crossfadeRef = useRef(crossfade);
   const fallbackSynthRef = useRef(fallbackSynthEnabled);
   const tracksRef = useRef(tracks);
   const currentTrackIndexRef = useRef(currentTrackIndex);
@@ -210,8 +246,13 @@ export function useAudioEngine({
   const suspendShortcutsRef = useRef(suspendShortcuts);
 
   channelModeRef.current = channelMode;
+  masterVolumeRef.current = masterVolume;
+  masterMutedRef.current = masterMuted;
   sfxVolumeRef.current = sfxVolume;
+  sfxMutedRef.current = sfxMuted;
   playerVolumeRef.current = playerVolume;
+  musicMutedRef.current = musicMuted;
+  crossfadeRef.current = crossfade;
   fallbackSynthRef.current = fallbackSynthEnabled;
   tracksRef.current = tracks;
   currentTrackIndexRef.current = currentTrackIndex;
@@ -244,19 +285,63 @@ export function useAudioEngine({
       if (savedMode === "auto-duck" || savedMode === "strict-cut") {
         setChannelModeState(savedMode);
       }
+      const savedMasterVol = localStorage.getItem(STORAGE_KEYS.masterVolume);
+      if (savedMasterVol !== null) {
+        const parsed = Number.parseFloat(savedMasterVol);
+        if (Number.isFinite(parsed)) {
+          const val = clamp(parsed, 0, 1);
+          setMasterVolumeState(val);
+          masterVolumeRef.current = val;
+        }
+      }
+      const savedMasterMuted = localStorage.getItem(STORAGE_KEYS.masterMuted);
+      if (savedMasterMuted === "true" || savedMasterMuted === "false") {
+        const val = savedMasterMuted === "true";
+        setMasterMutedState(val);
+        masterMutedRef.current = val;
+      }
       const savedSfxVol =
         localStorage.getItem(STORAGE_KEYS.sfxVolume) ??
         localStorage.getItem(LEGACY_STORAGE_KEYS.sfxVolume);
       if (savedSfxVol !== null) {
         const parsed = Number.parseFloat(savedSfxVol);
-        if (Number.isFinite(parsed)) setSfxVolumeState(clamp(parsed, 0, 1));
+        if (Number.isFinite(parsed)) {
+          const val = clamp(parsed, 0, 1);
+          setSfxVolumeState(val);
+          sfxVolumeRef.current = val;
+        }
+      }
+      const savedSfxMuted = localStorage.getItem(STORAGE_KEYS.sfxMuted);
+      if (savedSfxMuted === "true" || savedSfxMuted === "false") {
+        const val = savedSfxMuted === "true";
+        setSfxMutedState(val);
+        sfxMutedRef.current = val;
       }
       const savedPlayerVol =
         localStorage.getItem(STORAGE_KEYS.playerVolume) ??
         localStorage.getItem(LEGACY_STORAGE_KEYS.playerVolume);
       if (savedPlayerVol !== null) {
         const parsed = Number.parseFloat(savedPlayerVol);
-        if (Number.isFinite(parsed)) setPlayerVolumeState(clamp(parsed, 0, 1));
+        if (Number.isFinite(parsed)) {
+          const val = clamp(parsed, 0, 1);
+          setPlayerVolumeState(val);
+          playerVolumeRef.current = val;
+        }
+      }
+      const savedMusicMuted = localStorage.getItem(STORAGE_KEYS.musicMuted);
+      if (savedMusicMuted === "true" || savedMusicMuted === "false") {
+        const val = savedMusicMuted === "true";
+        setMusicMutedState(val);
+        musicMutedRef.current = val;
+      }
+      const savedCrossfade = localStorage.getItem(STORAGE_KEYS.crossfade);
+      if (savedCrossfade !== null) {
+        const parsed = Number.parseFloat(savedCrossfade);
+        if (Number.isFinite(parsed)) {
+          const val = clamp(parsed, -1, 1);
+          setCrossfadeState(val);
+          crossfadeRef.current = val;
+        }
       }
       const savedFallback =
         localStorage.getItem(STORAGE_KEYS.fallbackSynth) ??
@@ -319,6 +404,67 @@ export function useAudioEngine({
     );
   }, []);
 
+  // Lazily create & return persistent Web Audio SFX bus: sfxGainNode -> masterGainNode -> destination
+  const ensureSfxBus = useCallback(
+    (ctx: AudioContext): { sfxBus: GainNode; masterBus: GainNode } => {
+      if (!masterBusGainRef.current || masterBusGainRef.current.context !== ctx) {
+        const masterBus = ctx.createGain();
+        const sfxBus = ctx.createGain();
+        const cross = computeCrossfadeGains(crossfadeRef.current);
+        const masterTarget = masterMutedRef.current
+          ? 0
+          : clamp(masterVolumeRef.current, 0, 1);
+        const sfxTarget = sfxMutedRef.current
+          ? 0
+          : clamp(sfxVolumeRef.current * cross.sfx, 0, 1);
+
+        masterBus.gain.setValueAtTime(masterTarget, ctx.currentTime);
+        sfxBus.gain.setValueAtTime(sfxTarget, ctx.currentTime);
+        sfxBus.connect(masterBus);
+        masterBus.connect(ctx.destination);
+
+        masterBusGainRef.current = masterBus;
+        sfxBusGainRef.current = sfxBus;
+      }
+      return {
+        sfxBus: sfxBusGainRef.current!,
+        masterBus: masterBusGainRef.current!,
+      };
+    },
+    []
+  );
+
+  // Immediately sync live SFX Web Audio bus AND any streaming HTMLAudioElement SFX
+  const applySfxMixerGain = useCallback(() => {
+    const cross = computeCrossfadeGains(crossfadeRef.current);
+    const sfxTarget = sfxMutedRef.current
+      ? 0
+      : clamp(sfxVolumeRef.current * cross.sfx, 0, 1);
+    const masterTarget = masterMutedRef.current
+      ? 0
+      : clamp(masterVolumeRef.current, 0, 1);
+
+    const ctx = getSharedAudioContext();
+    if (ctx && sfxBusGainRef.current && masterBusGainRef.current) {
+      const t = ctx.currentTime;
+      sfxBusGainRef.current.gain.setTargetAtTime(sfxTarget, t, 0.015);
+      masterBusGainRef.current.gain.setTargetAtTime(masterTarget, t, 0.015);
+    }
+
+    if (activeAudioElRef.current) {
+      const itemGain = activeAudioPadRef.current?.defaultVolume ?? 1;
+      const effectiveStreamVol = clamp(
+        masterTarget * sfxTarget * itemGain,
+        0,
+        1
+      );
+      const isStreamMuted =
+        masterMutedRef.current || sfxMutedRef.current || effectiveStreamVol === 0;
+      activeAudioElRef.current.muted = isStreamMuted;
+      activeAudioElRef.current.volume = effectiveStreamVol;
+    }
+  }, []);
+
   const applyPlayerVolume = useCallback((overrideTrack?: IntermissionTrack) => {
     const mediaEl = mediaRef.current;
     if (!mediaEl) return;
@@ -327,15 +473,21 @@ export function useAudioEngine({
       tracksRef.current[currentTrackIndexRef.current] ??
       tracksRef.current[0];
     const itemGain = track?.defaultVolume ?? 1;
-    const effective = clamp(
-      playerVolumeRef.current *
-        itemGain *
-        duckMultiplierRef.current *
-        fadeMultiplierRef.current,
-      0,
-      1
-    );
-    mediaEl.muted = false;
+    const cross = computeCrossfadeGains(crossfadeRef.current);
+    const isEffectivelyMuted = masterMutedRef.current || musicMutedRef.current;
+    const effective = isEffectivelyMuted
+      ? 0
+      : clamp(
+          masterVolumeRef.current *
+            playerVolumeRef.current *
+            itemGain *
+            cross.music *
+            duckMultiplierRef.current *
+            fadeMultiplierRef.current,
+          0,
+          1
+        );
+    mediaEl.muted = isEffectivelyMuted || effective === 0;
     mediaEl.volume = effective;
   }, []);
 
@@ -398,35 +550,73 @@ export function useAudioEngine({
     }
   }, []);
 
-  const setSfxVolume = useCallback((vol: number) => {
-    const clamped = clamp(vol, 0, 1);
-    setSfxVolumeState(clamped);
-    sfxVolumeRef.current = clamped;
-    try {
-      localStorage.setItem(STORAGE_KEYS.sfxVolume, String(clamped));
-    } catch {
-      // Ignore
-    }
-    const itemGain = activeAudioPadRef.current?.defaultVolume ?? 1;
-    const effective = clamp(clamped * itemGain, 0, 1);
-
-    if (activeSfxGainRef.current) {
-      const ctx = getSharedAudioContext();
-      if (ctx) {
-        activeSfxGainRef.current.gain.setTargetAtTime(
-          effective,
-          ctx.currentTime,
-          0.015
-        );
+  const setMasterVolume = useCallback(
+    (vol: number) => {
+      const clamped = clamp(vol, 0, 1);
+      setMasterVolumeState(clamped);
+      masterVolumeRef.current = clamped;
+      try {
+        localStorage.setItem(STORAGE_KEYS.masterVolume, String(clamped));
+      } catch {
+        // Ignore
       }
-    }
-    if (activeAudioElRef.current) {
-      activeAudioElRef.current.volume = effective;
-    }
-    if (activeFallbackRef.current) {
-      activeFallbackRef.current.setVolume(effective);
-    }
-  }, []);
+      applySfxMixerGain();
+      applyPlayerVolume();
+    },
+    [applyPlayerVolume, applySfxMixerGain]
+  );
+
+  const setMasterMuted = useCallback(
+    (muted: boolean) => {
+      setMasterMutedState(muted);
+      masterMutedRef.current = muted;
+      try {
+        localStorage.setItem(STORAGE_KEYS.masterMuted, String(muted));
+      } catch {
+        // Ignore
+      }
+      applySfxMixerGain();
+      applyPlayerVolume();
+    },
+    [applyPlayerVolume, applySfxMixerGain]
+  );
+
+  const toggleMasterMute = useCallback(() => {
+    setMasterMuted(!masterMutedRef.current);
+  }, [setMasterMuted]);
+
+  const setSfxVolume = useCallback(
+    (vol: number) => {
+      const clamped = clamp(vol, 0, 1);
+      setSfxVolumeState(clamped);
+      sfxVolumeRef.current = clamped;
+      try {
+        localStorage.setItem(STORAGE_KEYS.sfxVolume, String(clamped));
+      } catch {
+        // Ignore
+      }
+      applySfxMixerGain();
+    },
+    [applySfxMixerGain]
+  );
+
+  const setSfxMuted = useCallback(
+    (muted: boolean) => {
+      setSfxMutedState(muted);
+      sfxMutedRef.current = muted;
+      try {
+        localStorage.setItem(STORAGE_KEYS.sfxMuted, String(muted));
+      } catch {
+        // Ignore
+      }
+      applySfxMixerGain();
+    },
+    [applySfxMixerGain]
+  );
+
+  const toggleSfxMute = useCallback(() => {
+    setSfxMuted(!sfxMutedRef.current);
+  }, [setSfxMuted]);
 
   const setPlayerVolume = useCallback(
     (vol: number) => {
@@ -442,6 +632,75 @@ export function useAudioEngine({
     },
     [applyPlayerVolume]
   );
+
+  const setMusicMuted = useCallback(
+    (muted: boolean) => {
+      setMusicMutedState(muted);
+      musicMutedRef.current = muted;
+      try {
+        localStorage.setItem(STORAGE_KEYS.musicMuted, String(muted));
+      } catch {
+        // Ignore
+      }
+      applyPlayerVolume();
+    },
+    [applyPlayerVolume]
+  );
+
+  const toggleMusicMute = useCallback(() => {
+    setMusicMuted(!musicMutedRef.current);
+  }, [setMusicMuted]);
+
+  const setCrossfade = useCallback(
+    (value: number) => {
+      const clamped = clamp(value, -1, 1);
+      setCrossfadeState(clamped);
+      crossfadeRef.current = clamped;
+      try {
+        localStorage.setItem(STORAGE_KEYS.crossfade, String(clamped));
+      } catch {
+        // Ignore
+      }
+      applySfxMixerGain();
+      applyPlayerVolume();
+    },
+    [applyPlayerVolume, applySfxMixerGain]
+  );
+
+  const resetMixer = useCallback(() => {
+    setMasterVolumeState(1);
+    masterVolumeRef.current = 1;
+    setMasterMutedState(false);
+    masterMutedRef.current = false;
+
+    setSfxVolumeState(1);
+    sfxVolumeRef.current = 1;
+    setSfxMutedState(false);
+    sfxMutedRef.current = false;
+
+    setPlayerVolumeState(1);
+    playerVolumeRef.current = 1;
+    setMusicMutedState(false);
+    musicMutedRef.current = false;
+
+    setCrossfadeState(0);
+    crossfadeRef.current = 0;
+
+    try {
+      localStorage.setItem(STORAGE_KEYS.masterVolume, "1");
+      localStorage.setItem(STORAGE_KEYS.masterMuted, "false");
+      localStorage.setItem(STORAGE_KEYS.sfxVolume, "1");
+      localStorage.setItem(STORAGE_KEYS.sfxMuted, "false");
+      localStorage.setItem(STORAGE_KEYS.playerVolume, "1");
+      localStorage.setItem(STORAGE_KEYS.musicMuted, "false");
+      localStorage.setItem(STORAGE_KEYS.crossfade, "0");
+    } catch {
+      // Ignore
+    }
+
+    applySfxMixerGain();
+    applyPlayerVolume();
+  }, [applyPlayerVolume, applySfxMixerGain]);
 
   const setFallbackSynthEnabled = useCallback((enabled: boolean) => {
     setFallbackSynthEnabledState(enabled);
@@ -675,13 +934,17 @@ export function useAudioEngine({
       }
 
       const duration = pad.fallbackDurationSec ?? 1.8;
+      const ctx = getSharedAudioContext();
+      const sfxDest = ctx ? ensureSfxBus(ctx).sfxBus : null;
       const handle = playFallbackSynth(
         pad.fallbackPreset ?? "chime",
         duration,
-        effectiveVol
+        sfxDest ? clamp(pad.defaultVolume ?? 1, 0, 1) : effectiveVol,
+        sfxDest
       );
       activeFallbackRef.current = handle;
       activeAudioPadRef.current = pad;
+      applySfxMixerGain();
 
       const startedAt = performance.now();
       setActiveSfx({
@@ -713,7 +976,7 @@ export function useAudioEngine({
 
       sfxRafRef.current = requestAnimationFrame(tick);
     },
-    [stopSfxInternal]
+    [applySfxMixerGain, ensureSfxBus, stopSfxInternal]
   );
 
   const playHtmlAudioFallback = useCallback(
@@ -736,7 +999,9 @@ export function useAudioEngine({
       } catch {
         // Ignore if metadata hasn't finished loading yet
       }
-      audio.muted = false;
+      const isStreamMuted =
+        masterMutedRef.current || sfxMutedRef.current || effectiveVol === 0;
+      audio.muted = isStreamMuted;
       audio.volume = effectiveVol;
       activeAudioElRef.current = audio;
       activeAudioPadRef.current = pad;
@@ -817,24 +1082,30 @@ export function useAudioEngine({
       pad: SoundPadItem,
       decoded: DecodedSfxEntry,
       ctx: AudioContext,
-      token: number,
-      effectiveVol: number
+      token: number
     ) => {
+      const { sfxBus } = ensureSfxBus(ctx);
+      applySfxMixerGain();
+
       const source = ctx.createBufferSource();
       source.buffer = decoded.buffer;
 
-      const gainNode = ctx.createGain();
-      gainNode.gain.setValueAtTime(effectiveVol, ctx.currentTime);
+      // Per-source gain carries only pad.defaultVolume; live faders/mutes/crossfade control sfxBus & masterBus
+      const itemGainNode = ctx.createGain();
+      itemGainNode.gain.setValueAtTime(
+        clamp(pad.defaultVolume ?? 1, 0, 1),
+        ctx.currentTime
+      );
 
-      source.connect(gainNode);
-      gainNode.connect(ctx.destination);
+      source.connect(itemGainNode);
+      itemGainNode.connect(sfxBus);
 
       const startCtxTime = ctx.currentTime;
       const startWallMs = performance.now();
       source.start(0, decoded.startOffset);
 
       activeBufferSourceRef.current = source;
-      activeSfxGainRef.current = gainNode;
+      activeSfxGainRef.current = itemGainNode;
       activeAudioPadRef.current = pad;
 
       source.onended = () => {
@@ -875,7 +1146,7 @@ export function useAudioEngine({
 
       sfxRafRef.current = requestAnimationFrame(tick);
     },
-    [stopSfxInternal]
+    [applySfxMixerGain, ensureSfxBus, stopSfxInternal]
   );
 
   const applyChannelModeForSfxStart = useCallback(() => {
@@ -906,15 +1177,22 @@ export function useAudioEngine({
       const token = ++sfxPlayTokenRef.current;
       stopSfxInternal({ restoreDuck: false });
 
-      const effectiveVol = clamp(
-        sfxVolumeRef.current * (pad.defaultVolume ?? 1),
-        0,
-        1
-      );
+      const cross = computeCrossfadeGains(crossfadeRef.current);
+      const effectiveVol =
+        masterMutedRef.current || sfxMutedRef.current
+          ? 0
+          : clamp(
+              masterVolumeRef.current *
+                sfxVolumeRef.current *
+                cross.sfx *
+                (pad.defaultVolume ?? 1),
+              0,
+              1
+            );
 
       const cachedDecoded = decodedSfxCacheRef.current.get(pad.src);
       if (cachedDecoded && ctx) {
-        startDecodedBufferPlayback(pad, cachedDecoded, ctx, token, effectiveVol);
+        startDecodedBufferPlayback(pad, cachedDecoded, ctx, token);
         // 2. Channel ducking & haptics second
         applyChannelModeForSfxStart();
         if (
@@ -972,14 +1250,26 @@ export function useAudioEngine({
             if (liveCtx.state === "suspended") {
               void liveCtx.resume().catch(() => {});
             }
-            startDecodedBufferPlayback(pad, decoded, liveCtx, token, effectiveVol);
+            startDecodedBufferPlayback(pad, decoded, liveCtx, token);
             return;
           }
         }
+        const liveCross = computeCrossfadeGains(crossfadeRef.current);
+        const liveVol =
+          masterMutedRef.current || sfxMutedRef.current
+            ? 0
+            : clamp(
+                masterVolumeRef.current *
+                  sfxVolumeRef.current *
+                  liveCross.sfx *
+                  (pad.defaultVolume ?? 1),
+                0,
+                1
+              );
         if (failedSrcRef.current.has(pad.src)) {
-          triggerFallbackForPad(pad, token, effectiveVol);
+          triggerFallbackForPad(pad, token, liveVol);
         } else {
-          playHtmlAudioFallback(pad, token, effectiveVol);
+          playHtmlAudioFallback(pad, token, liveVol);
         }
       });
     },
@@ -1030,14 +1320,12 @@ export function useAudioEngine({
       mediaEl.load();
     }
 
-    mediaEl.muted = false;
     mediaEl.loop = loopTrackRef.current;
     applyPlayerVolume(track);
 
     try {
       await mediaEl.play();
-      // Re-apply volume after play resolves to guarantee non-zero gain
-      mediaEl.muted = false;
+      // Re-apply volume & mute state after play resolves
       applyPlayerVolume(track);
       setIsPlayerPlaying(true);
       setMediaSessionState("playing");
@@ -1345,7 +1633,6 @@ export function useAudioEngine({
         if (fallbackTrack) {
           mediaEl.src = fallbackTrack.src;
           loadedTrackSrcRef.current = fallbackTrack.src;
-          mediaEl.muted = false;
           mediaEl.loop = loopTrackRef.current;
           applyPlayerVolume(fallbackTrack);
           mediaEl.load();
@@ -1380,7 +1667,6 @@ export function useAudioEngine({
 
     setPlayerError(null);
     mediaEl.loop = loopTrackRef.current;
-    mediaEl.muted = false;
 
     if (srcChanged) {
       try {
@@ -1783,10 +2069,24 @@ export function useAudioEngine({
     mediaRef,
     channelMode,
     setChannelMode,
+    masterVolume,
+    setMasterVolume,
+    masterMuted,
+    setMasterMuted,
+    toggleMasterMute,
     sfxVolume,
     setSfxVolume,
+    sfxMuted,
+    setSfxMuted,
+    toggleSfxMute,
     playerVolume,
     setPlayerVolume,
+    musicMuted,
+    setMusicMuted,
+    toggleMusicMute,
+    crossfade,
+    setCrossfade,
+    resetMixer,
     fallbackSynthEnabled,
     setFallbackSynthEnabled,
     sfxLoadStatus,

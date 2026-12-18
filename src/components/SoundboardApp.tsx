@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronUp, Disc3, Search, X } from "lucide-react";
 import { BottomDock } from "@/components/BottomDock";
+import { DjMixerPanel } from "@/components/DjMixerPanel";
 import { Header } from "@/components/Header";
 import { IntermissionPlayer } from "@/components/IntermissionPlayer";
 import { SoundPad } from "@/components/SoundPad";
@@ -66,7 +67,7 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
   // Theme state (defaults to dark for dim venues, synced with localStorage)
   const [isDark, setIsDark] = useState(true);
 
-  // Floating Audio Queue Sheet for iPad Portrait & Phones (< 1024px)
+  // Floating Audio Queue + DJ Mixer Sheet for Phones ONLY (< 720px)
   const [deckSheetOpen, setDeckSheetOpen] = useState(false);
 
   // Soundboard category & search filters
@@ -217,6 +218,27 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
   const isOnAir = audio.isPlayerPlaying || Boolean(audio.activeSfx);
   const isDuckedLive = audio.isPlayerPlaying && audio.isPlayerDucked;
 
+  const mixerProps = {
+    sfxVolume: audio.sfxVolume,
+    onSfxVolumeChange: audio.setSfxVolume,
+    sfxMuted: audio.sfxMuted,
+    onToggleSfxMute: audio.toggleSfxMute,
+    musicVolume: audio.playerVolume,
+    onMusicVolumeChange: audio.setPlayerVolume,
+    musicMuted: audio.musicMuted,
+    onToggleMusicMute: audio.toggleMusicMute,
+    masterVolume: audio.masterVolume,
+    onMasterVolumeChange: audio.setMasterVolume,
+    masterMuted: audio.masterMuted,
+    onToggleMasterMute: audio.toggleMasterMute,
+    crossfade: audio.crossfade,
+    onCrossfadeChange: audio.setCrossfade,
+    onResetMixer: audio.resetMixer,
+    isSfxActive: Boolean(audio.activeSfx),
+    isMusicPlaying: audio.isPlayerPlaying,
+    isMusicDucked: isDuckedLive,
+  };
+
   const intermissionProps = {
     tracks: allTracks,
     currentTrack: audio.currentTrack,
@@ -268,10 +290,13 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
         eventSubtitle={config.eventSubtitle}
         channelMode={audio.channelMode}
         onChannelModeChange={audio.setChannelMode}
+        masterVolume={audio.masterVolume}
+        onMasterVolumeChange={audio.setMasterVolume}
         sfxVolume={audio.sfxVolume}
         onSfxVolumeChange={audio.setSfxVolume}
         playerVolume={audio.playerVolume}
         onPlayerVolumeChange={audio.setPlayerVolume}
+        onResetMixer={audio.resetMixer}
         fallbackSynthEnabled={audio.fallbackSynthEnabled}
         onFallbackSynthChange={audio.setFallbackSynthEnabled}
         safeMode={safeMode}
@@ -286,19 +311,19 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
         isDucked={isDuckedLive}
       />
 
-      {/* Main Responsive Console Workspace
-          - Phone (<720px): Soundboard front-and-center with flush 2+1 Bento groups + floating Quick-Deck pill
-          - iPad Portrait (720px–1023px): Locked 100dvh split console — ONLY left 1x1 SFX pane scrolls; right Audio Queue stays pinned
-          - iPad Landscape & Desktop (1024px+): Locked 100dvh two-pane console — 3-col SFX pads left + pinned Audio Queue right */}
-      <main className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col gap-5 px-3 pb-36 pt-3.5 sm:px-5 min-[720px]:grid min-[720px]:min-h-0 min-[720px]:grid-cols-[minmax(0,1fr)_340px] min-[720px]:gap-4 min-[720px]:overflow-hidden min-[720px]:pb-0 min-[720px]:pt-4 md:grid-cols-[minmax(0,1fr)_360px] lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-5 xl:grid-cols-[minmax(0,1fr)_400px] xl:gap-6">
-        {/* Left Pane: Backlit DJ Launchpad Grid (ONLY independently scrollable pane on 720px+) */}
+      {/* Main Responsive Zero-Scroll Split Console Workspace
+          - Phone (<720px): Universal 3-across Launchpad grid + floating Quick-Deck pill (Audio Queue + Portrait DJ Mixer sheet)
+          - iPad Portrait (720px–1023px): Locked 100dvh split deck — 3-across 4-row Launchpad left + Audio Queue & Portrait DJ Mixer right
+          - iPad Landscape & Desktop (1024px+): Locked 100dvh two-pane studio console */}
+      <main className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-2.5 pb-36 pt-3 sm:px-4 min-[720px]:grid min-[720px]:min-h-0 min-[720px]:grid-cols-[minmax(0,1fr)_290px] min-[720px]:gap-3.5 min-[720px]:overflow-hidden min-[720px]:pb-3 min-[720px]:pt-3 md:grid-cols-[minmax(0,1fr)_310px] lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-4 lg:px-5 xl:grid-cols-[minmax(0,1fr)_390px] xl:gap-5">
+        {/* Left Pane: Universal 3-Column Launchpad Grid (fits all 4 rows cleanly without scroll on 720px+ tall screens) */}
         <section
           aria-label="Soundboard pads"
-          className="console-scroll min-w-0 min-[720px]:h-full min-[720px]:min-h-0 min-[720px]:overflow-y-auto min-[720px]:overscroll-y-contain min-[720px]:pr-1.5 min-[720px]:pb-6"
+          className="console-scroll flex min-w-0 flex-col min-[720px]:h-full min-[720px]:min-h-0 min-[720px]:overflow-y-auto min-[720px]:overscroll-y-contain min-[720px]:pr-0.5"
         >
-          {/* Category Filter Pills + Compact Search Bar */}
-          <div className="mb-3.5 flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 [scrollbar-width:none]">
+          {/* Ultra-Compact Single-Row Toolbar: Category Pills + Search */}
+          <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2">
+            <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none]">
               {categories.map((category) => {
                 const active = selectedCategory === category;
                 return (
@@ -307,7 +332,7 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
                     type="button"
                     onClick={() => setSelectedCategory(category)}
                     className={[
-                      "shrink-0 rounded-full border px-3.5 py-1.5 text-[12.5px] font-medium transition-all active:scale-95",
+                      "shrink-0 rounded-full border px-2.5 py-1 text-[11.5px] font-medium transition-all active:scale-95 lg:px-3 lg:text-[12px]",
                       active
                         ? "border-zinc-900 bg-zinc-900 text-white dark:border-white/90 dark:bg-white dark:text-zinc-950 shadow-xs"
                         : "border-zinc-200/90 dark:border-white/[0.08] bg-white/85 dark:bg-[#131620]/90 text-zinc-600 dark:text-zinc-300 hover:bg-white dark:hover:bg-[#1a1e2b]",
@@ -320,22 +345,22 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
             </div>
 
             {/* Compact Search */}
-            <div className="relative w-full shrink-0 lg:w-52">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
+            <div className="relative w-32 shrink-0 sm:w-40 lg:w-48">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search SFX..."
                 aria-label="Search sound effects"
-                className="h-9 w-full rounded-xl border border-zinc-200/90 dark:border-white/[0.08] bg-white/90 dark:bg-[#131620]/90 pl-8.5 pr-8 text-[12.5px] text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:border-sky-500/60 focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+                className="h-8 w-full rounded-xl border border-zinc-200/90 dark:border-white/[0.08] bg-white/90 dark:bg-[#131620]/90 pl-7.5 pr-7 text-[11.5px] text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:border-sky-500/60 focus:outline-none focus:ring-2 focus:ring-sky-500/20 lg:text-[12px]"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
                   aria-label="Clear search"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-0.5 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -343,41 +368,40 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
             </div>
           </div>
 
-          {/* Backlit Launchpad Grid (3 core groups + dedicated Special · Risky section on "All") */}
+          {/* Universal 3-Column Launchpad Grid (3 core rows + Special · Risky row) */}
           {visiblePads.length > 0 ? (
             showGroupedView ? (
-              <div className="space-y-4">
+              <div className="flex flex-1 flex-col justify-between gap-2.5 min-[720px]:min-h-0">
                 {coreGroups.map((group) => {
                   const keyRange = formatHotkeyRange(group.pads);
                   return (
-                    <div key={group.category}>
-                      <div className="mb-2 flex items-center justify-between px-0.5">
-                        <div className="flex items-center gap-2">
+                    <div
+                      key={group.category}
+                      className="flex flex-1 flex-col min-[720px]:min-h-0"
+                    >
+                      <div className="mb-1.5 flex shrink-0 items-center justify-between px-0.5">
+                        <div className="flex items-center gap-1.5">
                           <span
                             aria-hidden="true"
                             className={`inline-block h-1.5 w-1.5 rounded-full ${getGroupDotClass(group.category)}`}
                           />
-                          <h3 className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400">
+                          <h3 className="text-[10px] font-bold leading-none uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400">
                             {group.category}
                           </h3>
                         </div>
-                        <span className="font-mono text-[10px] font-medium text-zinc-400 dark:text-zinc-500">
+                        <span className="font-mono text-[9.5px] leading-none font-medium text-zinc-400 dark:text-zinc-500">
                           {keyRange ? `${keyRange} · ` : ""}
                           {group.pads.length}
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2.5 min-[720px]:grid-cols-1 lg:grid-cols-3 lg:gap-3">
-                        {group.pads.map((pad, idx) => (
+                      <div className="grid flex-1 grid-cols-3 gap-2 sm:gap-2.5 lg:gap-3">
+                        {group.pads.map((pad) => (
                           <SoundPad
                             key={pad.id}
                             pad={pad}
                             activeSfx={audio.activeSfx}
                             loadStatus={audio.sfxLoadStatus[pad.id]}
-                            spanFullMobile={
-                              idx === group.pads.length - 1 &&
-                              group.pads.length % 2 === 1
-                            }
                             onTrigger={triggerSfx}
                             onStopSfx={stopSfxOnly}
                           />
@@ -387,20 +411,20 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
                   );
                 })}
 
-                {/* Separate Special · Risky Section below the 3x3 core grid */}
+                {/* Separate Special · Risky Row below the 3x3 core grid */}
                 {specialPads.length > 0 && (
-                  <div className="border-t border-dashed border-amber-500/35 dark:border-rose-500/30 pt-4">
-                    <div className="mb-2 flex items-center justify-between px-0.5">
-                      <div className="flex items-center gap-2">
+                  <div className="flex flex-1 flex-col border-t border-dashed border-amber-500/35 dark:border-rose-500/30 pt-2.5 min-[720px]:min-h-0">
+                    <div className="mb-1.5 flex shrink-0 items-center justify-between px-0.5">
+                      <div className="flex items-center gap-1.5">
                         <span
                           aria-hidden="true"
                           className="inline-block h-1.5 w-1.5 rounded-full bg-rose-500 dark:bg-rose-400 shadow-[0_0_8px_rgba(244,63,94,0.75)]"
                         />
-                        <h3 className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-amber-700 dark:text-amber-300">
+                        <h3 className="text-[10px] font-bold leading-none uppercase tracking-[0.12em] text-amber-700 dark:text-amber-300">
                           SPECIAL · RISKY
                         </h3>
                       </div>
-                      <span className="font-mono text-[10px] font-medium text-amber-700/80 dark:text-amber-300/80">
+                      <span className="font-mono text-[9.5px] leading-none font-medium text-amber-700/80 dark:text-amber-300/80">
                         {formatHotkeyRange(specialPads)
                           ? `${formatHotkeyRange(specialPads)} · `
                           : ""}
@@ -408,17 +432,13 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2.5 min-[720px]:grid-cols-1 lg:grid-cols-3 lg:gap-3">
-                      {specialPads.map((pad, idx) => (
+                    <div className="grid flex-1 grid-cols-3 gap-2 sm:gap-2.5 lg:gap-3">
+                      {specialPads.map((pad) => (
                         <SoundPad
                           key={pad.id}
                           pad={pad}
                           activeSfx={audio.activeSfx}
                           loadStatus={audio.sfxLoadStatus[pad.id]}
-                          spanFullMobile={
-                            idx === specialPads.length - 1 &&
-                            specialPads.length % 2 === 1
-                          }
                           onTrigger={triggerSfx}
                           onStopSfx={stopSfxOnly}
                         />
@@ -428,17 +448,13 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
                 )}
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-2.5 min-[720px]:grid-cols-1 lg:grid-cols-3 lg:gap-3">
-                {visiblePads.map((pad, idx) => (
+              <div className="grid grid-cols-3 gap-2 sm:gap-2.5 lg:gap-3">
+                {visiblePads.map((pad) => (
                   <SoundPad
                     key={pad.id}
                     pad={pad}
                     activeSfx={audio.activeSfx}
                     loadStatus={audio.sfxLoadStatus[pad.id]}
-                    spanFullMobile={
-                      idx === visiblePads.length - 1 &&
-                      visiblePads.length % 2 === 1
-                    }
                     onTrigger={triggerSfx}
                     onStopSfx={stopSfxOnly}
                   />
@@ -467,9 +483,13 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
           )}
         </section>
 
-        {/* Right Pane: Permanently Pinned Audio Queue Console (720px+ iPad Portrait, Landscape & Desktop) */}
-        <aside className="hidden min-[720px]:flex min-[720px]:h-full min-[720px]:min-h-0 min-[720px]:flex-col min-[720px]:overflow-hidden min-[720px]:pb-4">
-          <IntermissionPlayer {...intermissionProps} pinnedLayout />
+        {/* Right Pane: Permanently Pinned Audio Queue + Docked Portrait DJ Mixer (720px+) */}
+        <aside className="hidden min-[720px]:flex min-[720px]:h-full min-[720px]:min-h-0 min-[720px]:flex-col min-[720px]:overflow-hidden">
+          <IntermissionPlayer
+            {...intermissionProps}
+            pinnedLayout
+            mixerSlot={<DjMixerPanel {...mixerProps} compact />}
+          />
         </aside>
       </main>
 
@@ -480,7 +500,7 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
             type="button"
             onClick={() => setDeckSheetOpen(true)}
             aria-expanded={deckSheetOpen}
-            aria-label="Open Audio Queue deck"
+            aria-label="Open Audio Queue deck and DJ Mixer"
             className={[
               "inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-[12.5px] font-semibold shadow-2xl backdrop-blur-2xl transition-all active:scale-95",
               isDuckedLive
@@ -517,7 +537,7 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
             <span className="max-w-[140px] truncate sm:max-w-[200px]">
               {audio.isPlayerPlaying && audio.currentTrack
                 ? audio.currentTrack.title
-                : "Deck"}
+                : "Deck & Mixer"}
             </span>
 
             <ChevronUp className="h-3.5 w-3.5 shrink-0 opacity-75" />
@@ -525,12 +545,12 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
         </div>
       )}
 
-      {/* Frosted-Glass Floating Audio Queue Sheet / Popover (Phones ONLY < 720px) */}
+      {/* Frosted-Glass Floating Audio Queue + DJ Mixer Sheet (Phones ONLY < 720px) */}
       {deckSheetOpen && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Audio Queue Deck"
+          aria-label="Audio Queue Deck and DJ Mixer"
           className="fixed inset-0 z-50 flex flex-col justify-end sm:items-center sm:justify-end min-[720px]:hidden"
         >
           {/* Dimmed Frosted Backdrop — tap anywhere outside to dismiss */}
@@ -541,7 +561,7 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
           />
 
           {/* Sheet Chassis */}
-          <div className="animate-sheet-up relative z-10 mx-auto w-full max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-3xl border-t border-zinc-200/85 dark:border-white/12 bg-white/95 dark:bg-[#0d1018]/95 px-3 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl backdrop-blur-2xl sm:mb-4 sm:max-w-[460px] sm:rounded-3xl sm:border sm:px-3.5">
+          <div className="animate-sheet-up relative z-10 mx-auto w-full max-h-[88dvh] overflow-y-auto overscroll-contain rounded-t-3xl border-t border-zinc-200/85 dark:border-white/12 bg-white/95 dark:bg-[#0d1018]/95 px-3 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl backdrop-blur-2xl sm:mb-4 sm:max-w-[460px] sm:rounded-3xl sm:border sm:px-3.5">
             {/* Tactile Drag Handle Pill */}
             <div
               onClick={() => setDeckSheetOpen(false)}
@@ -552,6 +572,7 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
             <IntermissionPlayer
               {...intermissionProps}
               onCloseSheet={() => setDeckSheetOpen(false)}
+              mixerSlot={<DjMixerPanel {...mixerProps} />}
             />
           </div>
         </div>

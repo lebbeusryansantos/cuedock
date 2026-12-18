@@ -222,11 +222,19 @@ const TIMELINE = [
   },
   {
     date: "Dec 18, 2026",
-    title: "iOS × Live DJ Launchpad Console & Floating iPad Quick-Deck",
+    title: "iOS × Live DJ Launchpad Console & Floating Quick-Deck",
+    badge: "d26eea1",
+    upcoming: false,
+    description:
+      "Elevated the UI into a tactile backlit Launchpad console (obsidian dark & brushed silver light studio chassis, LED edge strips, ON AIR/DUCKED status pill, spinning vinyl jog-wheel & 11-band CSS VU spectrum) with a locked split-deck layout.",
+  },
+  {
+    date: "Dec 18, 2026",
+    title: "Zero-Scroll 3-Across Launchpad & Docked Vertical-Fader DJ Mixer",
     badge: "Current Release",
     upcoming: false,
     description:
-      "Elevated the UI into a tactile backlit Launchpad console (obsidian dark & brushed silver light studio chassis, LED edge strips, ON AIR/DUCKED status pill, spinning vinyl jog-wheel & 11-band CSS VU spectrum), eliminated the 2+1 orphan pad layout on phones/iPads, and added a floating frosted Audio Queue sheet for iPad portrait & phones.",
+      "Unified every viewport on a zero-scroll 3-column Launchpad grid (1–9 core + 0, -, = special) and built a Pioneer-style Portrait DJ Mixer with pointer-captured vertical SFX/MUSIC/MASTER faders, 7-segment LED VU bars, hardware channel mutes, and a center-detent horizontal crossfader wired live to the Web Audio gain bus.",
   },
   {
     date: "Next Milestone",
