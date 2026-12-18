@@ -39,6 +39,8 @@ const FADE_OUT_MS = 1500;
 // Non-destructive leading silence trim settings (~ -42 dB threshold, 10 ms preroll)
 const SILENCE_AMPLITUDE_THRESHOLD = 0.008;
 const SILENCE_PREROLL_SEC = 0.01;
+// Stream SFX files larger than 1.5 MB directly via HTMLAudioElement to avoid huge PCM RAM spikes & decode timeouts
+const MAX_WEB_AUDIO_DECODE_BYTES = 1.5 * 1024 * 1024;
 
 interface DecodedSfxEntry {
   buffer: AudioBuffer;
@@ -457,6 +459,21 @@ export function useAudioEngine({
     );
   }, []);
 
+  // Pre-warm a streaming HTMLAudioElement for large (>1.5 MB) SFX files
+  const prewarmStreamingSfx = useCallback(
+    (pad: SoundPadItem) => {
+      decodeFailedSrcRef.current.add(pad.src);
+      let audio = htmlAudioFallbackCacheRef.current.get(pad.id);
+      if (!audio) {
+        audio = new Audio(pad.src);
+        audio.preload = "auto";
+        htmlAudioFallbackCacheRef.current.set(pad.id, audio);
+      }
+      updatePadStatus(pad.id, "ready");
+    },
+    [updatePadStatus]
+  );
+
   // Fetch & decode a single SFX pad into a ready-to-fire AudioBuffer + silence offset
   const decodeSfxPad = useCallback(
     (pad: SoundPadItem): Promise<DecodedSfxEntry | null> => {
@@ -464,10 +481,6 @@ export function useAudioEngine({
       if (cached) {
         updatePadStatus(pad.id, "ready");
         return Promise.resolve(cached);
-      }
-      if (failedSrcRef.current.has(pad.src)) {
-        updatePadStatus(pad.id, "missing");
-        return Promise.resolve(null);
       }
       if (decodeFailedSrcRef.current.has(pad.src)) {
         updatePadStatus(pad.id, "ready");
@@ -481,13 +494,44 @@ export function useAudioEngine({
         try {
           let bytes = rawBytesCacheRef.current.get(pad.src);
           if (!bytes) {
+            // Check file size first via HEAD so large multi-minute SFX stream via HTMLAudioElement
+            try {
+              const head = await fetch(pad.src, { method: "HEAD" });
+              if (head.status === 404) {
+                failedSrcRef.current.add(pad.src);
+                updatePadStatus(pad.id, "missing");
+                return null;
+              }
+              const lenHeader = head.headers.get("content-length");
+              const contentLen = lenHeader ? Number.parseInt(lenHeader, 10) : 0;
+              if (
+                head.ok &&
+                Number.isFinite(contentLen) &&
+                contentLen > MAX_WEB_AUDIO_DECODE_BYTES
+              ) {
+                failedSrcRef.current.delete(pad.src);
+                prewarmStreamingSfx(pad);
+                return null;
+              }
+            } catch {
+              // Proceed to GET if HEAD is blocked by host/proxy
+            }
+
             const res = await fetch(pad.src);
             if (!res.ok) {
-              failedSrcRef.current.add(pad.src);
-              updatePadStatus(pad.id, "missing");
+              if (res.status === 404) {
+                failedSrcRef.current.add(pad.src);
+                updatePadStatus(pad.id, "missing");
+              }
               return null;
             }
             bytes = await res.arrayBuffer();
+            failedSrcRef.current.delete(pad.src);
+
+            if (bytes.byteLength > MAX_WEB_AUDIO_DECODE_BYTES) {
+              prewarmStreamingSfx(pad);
+              return null;
+            }
             rawBytesCacheRef.current.set(pad.src, bytes);
           }
 
@@ -510,13 +554,12 @@ export function useAudioEngine({
             updatePadStatus(pad.id, "ready");
             return entry;
           } catch {
-            decodeFailedSrcRef.current.add(pad.src);
-            updatePadStatus(pad.id, "ready");
+            prewarmStreamingSfx(pad);
             return null;
           }
         } catch {
-          failedSrcRef.current.add(pad.src);
-          updatePadStatus(pad.id, "missing");
+          // Transient network error — do not permanently blacklist; allow HTMLAudioElement attempt on tap
+          updatePadStatus(pad.id, "ready");
           return null;
         } finally {
           decodePromiseCacheRef.current.delete(pad.src);
@@ -526,7 +569,7 @@ export function useAudioEngine({
       decodePromiseCacheRef.current.set(pad.src, task);
       return task;
     },
-    [updatePadStatus]
+    [prewarmStreamingSfx, updatePadStatus]
   );
 
   // Eagerly fetch & decode ALL SFX pads in parallel on initial mount (Promise.allSettled)
@@ -680,11 +723,20 @@ export function useAudioEngine({
         audio = new Audio(pad.src);
         audio.preload = "auto";
         htmlAudioFallbackCacheRef.current.set(pad.id, audio);
-      } else if (audio.src && !audio.src.endsWith(pad.src)) {
+      } else if (
+        (audio.src && !audio.src.endsWith(pad.src)) ||
+        Boolean(audio.error)
+      ) {
         audio.src = pad.src;
+        audio.load();
       }
 
-      audio.currentTime = 0;
+      try {
+        audio.currentTime = 0;
+      } catch {
+        // Ignore if metadata hasn't finished loading yet
+      }
+      audio.muted = false;
       audio.volume = effectiveVol;
       activeAudioElRef.current = audio;
       activeAudioPadRef.current = pad;
@@ -724,6 +776,7 @@ export function useAudioEngine({
               audio?.pause();
               return;
             }
+            failedSrcRef.current.delete(pad.src);
             const dur =
               Number.isFinite(audio.duration) && audio.duration > 0
                 ? audio.duration
@@ -743,7 +796,15 @@ export function useAudioEngine({
             const errName =
               err instanceof DOMException ? err.name : (err as Error)?.name;
             if (errName === "AbortError") return;
-            failedSrcRef.current.add(pad.src);
+            if (errName === "NotAllowedError") {
+              stopSfxInternal({ restoreDuck: true });
+              onToastRef.current({
+                title: `Tap "${pad.title}" again to play`,
+                detail: "Browser blocked delayed audio start after download.",
+                tone: "info",
+              });
+              return;
+            }
             triggerFallbackForPad(pad, token, effectiveVol);
           });
       }
@@ -869,6 +930,23 @@ export function useAudioEngine({
         return;
       }
 
+      // Streaming fast path for large (>1.5 MB) SFX files (fires synchronously inside click gesture)
+      if (decodeFailedSrcRef.current.has(pad.src) || !ctx) {
+        playHtmlAudioFallback(pad, token, effectiveVol);
+        applyChannelModeForSfxStart();
+        if (
+          typeof navigator !== "undefined" &&
+          typeof navigator.vibrate === "function"
+        ) {
+          try {
+            navigator.vibrate(10);
+          } catch {
+            // Fail silently
+          }
+        }
+        return;
+      }
+
       applyChannelModeForSfxStart();
       if (
         typeof navigator !== "undefined" &&
@@ -883,11 +961,6 @@ export function useAudioEngine({
 
       if (failedSrcRef.current.has(pad.src)) {
         triggerFallbackForPad(pad, token, effectiveVol);
-        return;
-      }
-
-      if (decodeFailedSrcRef.current.has(pad.src) || !ctx) {
-        playHtmlAudioFallback(pad, token, effectiveVol);
         return;
       }
 
