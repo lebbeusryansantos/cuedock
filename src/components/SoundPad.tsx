@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Volume2 } from "lucide-react";
 import { PadIcon } from "@/components/PadIcon";
 import type { ActiveSfxState, PadLoadStatus, SoundPadItem } from "@/types/audio";
 import { formatRemaining, getAccentStyle } from "@/utils/format";
@@ -21,6 +21,8 @@ export function SoundPad({
   const isActive = activeSfx?.id === pad.id;
   const isLoading = loadStatus === "loading";
   const isRisky = Boolean(pad.isSpecial || pad.requiresWarning);
+  const badgeLabel = pad.warningBadge?.trim() || "Risky";
+  const isLoudPrank = badgeLabel.toUpperCase().includes("LOUD");
   const progressPct = isActive ? Math.round(activeSfx.progress * 1000) / 10 : 0;
   const accent = getAccentStyle(pad.accentColor);
 
@@ -87,8 +89,12 @@ export function SoundPad({
         <div className="flex items-center gap-1.5">
           {!isActive && isRisky && (
             <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-amber-800 dark:text-amber-300">
-              <AlertTriangle className="h-2.5 w-2.5 shrink-0" />
-              <span>Risky</span>
+              {isLoudPrank ? (
+                <Volume2 className="h-2.5 w-2.5 shrink-0" />
+              ) : (
+                <AlertTriangle className="h-2.5 w-2.5 shrink-0" />
+              )}
+              <span>{badgeLabel}</span>
             </span>
           )}
 

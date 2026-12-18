@@ -322,7 +322,7 @@ export function Header({
                     Safe Mode (Hide Risky)
                   </div>
                   <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                    Hide risky pads &amp; disable hotkey 0
+                    Hide risky pads &amp; disable keys 0, -, =
                   </p>
                 </div>
                 <button
@@ -387,7 +387,7 @@ export function Header({
                 <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-zinc-600 dark:text-zinc-300">
                   <span>
                     <kbd className="rounded bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 font-mono text-[10px]">
-                      {safeMode ? "1–9" : "1–9, 0"}
+                      {safeMode ? "1–9" : "1–9, 0, -, ="}
                     </kbd>{" "}
                     Trigger SFX
                   </span>

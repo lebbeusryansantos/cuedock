@@ -61,7 +61,7 @@ export function WarningConfirmModal({
             </span>
             <div>
               <span className="inline-flex items-center rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">
-                Special · Risky Clip
+                Special · {pad.warningBadge || "Risky Clip"}
               </span>
               <h2
                 id="risky-sfx-modal-title"
@@ -104,7 +104,7 @@ export function WarningConfirmModal({
               Skip warning for this session
             </strong>
             <span className="block text-[11px] text-zinc-500 dark:text-zinc-400">
-              Resets automatically whenever you refresh the page.
+              Applies only to &ldquo;{pad.title}&rdquo; · resets on page refresh.
             </span>
           </span>
         </label>

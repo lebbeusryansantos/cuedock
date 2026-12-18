@@ -38,7 +38,15 @@ function formatHotkeyRange(pads: SoundPadItem[]): string | null {
     .filter((k): k is string => Boolean(k));
   if (keys.length === 0) return null;
   if (keys.length === 1) return `Key ${keys[0]}`;
-  return `Keys ${keys[0]}–${keys[keys.length - 1]}`;
+  const allSingleDigits = keys.every((k) => /^[1-9]$/.test(k));
+  if (allSingleDigits) {
+    const nums = keys.map((k) => Number.parseInt(k, 10));
+    const isContiguous = nums.every((n, i) => i === 0 || n === nums[i - 1] + 1);
+    if (isContiguous) {
+      return `Keys ${keys[0]}–${keys[keys.length - 1]}`;
+    }
+  }
+  return `Keys ${keys.join(", ")}`;
 }
 
 export function SoundboardApp({ config }: SoundboardAppProps) {
@@ -361,11 +369,14 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
                         </h3>
                       </div>
                       <span className="font-mono text-[10px] font-medium text-amber-700/80 dark:text-amber-300/80">
-                        {formatHotkeyRange(specialPads) ?? "Guarded"}
+                        {formatHotkeyRange(specialPads)
+                          ? `${formatHotkeyRange(specialPads)} · `
+                          : ""}
+                        {specialPads.length}
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-2.5">
+                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-2.5">
                       {specialPads.map((pad) => (
                         <SoundPad
                           key={pad.id}

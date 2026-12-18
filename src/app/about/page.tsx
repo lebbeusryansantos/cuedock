@@ -77,7 +77,7 @@ const STACK_ITEMS = [
     name: "Lucide React",
     role: "Crisp tree-shaken icons",
     detail:
-      "Provides clean iconography across the dock, mixer, audio queue player, and 20 explicitly mapped pad icons in PadIcon.tsx.",
+      "Provides clean iconography across the dock, mixer, audio queue player, and 21 explicitly mapped pad icons in PadIcon.tsx.",
     icon: Sparkles,
     tint: "bg-amber-500/12 text-amber-600 dark:text-amber-400",
   },
@@ -191,10 +191,18 @@ const TIMELINE = [
   {
     date: "Dec 18, 2026",
     title: "Special / Risky SFX Guard & Safe Mode Toggle",
+    badge: "62a8175",
+    upcoming: false,
+    description:
+      "Added a dedicated Special · Risky SFX section with a frosted confirmation warning modal and a persisted Safe Mode toggle in the Mixer to hide risky pads for formal or school events.",
+  },
+  {
+    date: "Dec 18, 2026",
+    title: "3-Pad Special Row (Keys 0, -, =) & Per-Pad Safety Skip",
     badge: "Current Release",
     upcoming: false,
     description:
-      "Added a dedicated Special · Risky SFX section (Key 0) with a frosted confirmation warning modal (session-only skip) and a persisted Safe Mode toggle in the Mixer to hide risky pads for formal or school events.",
+      "Expanded the Special · Risky row to 3 pads (hahaha-gago, Kill This Love Prank, Military Alarm Prank) with custom RISKY / LOUD PRANK badges and upgraded session skip to a per-pad in-memory Set so skipping one clip never disables ear-prank warnings on others.",
   },
   {
     date: "Next Milestone",

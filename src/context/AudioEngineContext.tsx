@@ -77,15 +77,17 @@ export function AudioEngineProvider({
   // Safe Mode (persisted in localStorage, defaults to false)
   const [safeMode, setSafeModeState] = useState<boolean>(false);
 
-  // Session-only skip for risky clip warnings (React memory ONLY — never persisted)
-  const [skipWarningSession, setSkipWarningSession] = useState<boolean>(false);
+  // Per-pad session-only skip set for risky clip warnings (React memory ONLY — never persisted)
+  const [skippedWarningPadIds, setSkippedWarningPadIds] = useState<Set<string>>(
+    () => new Set()
+  );
   const [pendingWarningPad, setPendingWarningPad] =
     useState<SoundPadItem | null>(null);
 
   const safeModeRef = useRef(safeMode);
-  const skipWarningSessionRef = useRef(skipWarningSession);
+  const skippedWarningPadIdsRef = useRef(skippedWarningPadIds);
   safeModeRef.current = safeMode;
-  skipWarningSessionRef.current = skipWarningSession;
+  skippedWarningPadIdsRef.current = skippedWarningPadIds;
 
   // Visible SFX pads synced from the active soundboard route (empty on /about)
   const [visibleSfxPads, setVisibleSfxPads] = useState<SoundPadItem[]>(
@@ -157,7 +159,7 @@ export function AudioEngineProvider({
     if (safeModeRef.current && isRiskyPad(pad)) {
       return;
     }
-    if (pad.requiresWarning && !skipWarningSessionRef.current) {
+    if (pad.requiresWarning && !skippedWarningPadIdsRef.current.has(pad.id)) {
       setPendingWarningPad(pad);
       return;
     }
@@ -205,8 +207,10 @@ export function AudioEngineProvider({
   const handleConfirmWarning = useCallback(
     (pad: SoundPadItem, skipForSession: boolean) => {
       if (skipForSession) {
-        setSkipWarningSession(true);
-        skipWarningSessionRef.current = true;
+        const nextSet = new Set(skippedWarningPadIdsRef.current);
+        nextSet.add(pad.id);
+        skippedWarningPadIdsRef.current = nextSet;
+        setSkippedWarningPadIds(nextSet);
       }
       setPendingWarningPad(null);
       audio.playSfx(pad);

@@ -49,6 +49,7 @@ export interface SoundPadItem {
   isSpecial?: boolean;
   /** If true, intercepts clicks and hotkeys with a confirmation modal before playback */
   requiresWarning?: boolean;
+  warningBadge?: string;
   warningTitle?: string;
   warningMessage?: string;
 }
