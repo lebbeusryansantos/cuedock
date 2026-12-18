@@ -292,7 +292,7 @@ export function IntermissionPlayer({
               type="range"
               min={0}
               max={Math.max(effectiveDuration, 1)}
-              step={0.1}
+              step={effectiveDuration > 600 ? 1 : 0.1}
               value={clamp(currentTime, 0, Math.max(effectiveDuration, 1))}
               onChange={(e) => onSeek(Number.parseFloat(e.target.value), false)}
               aria-label="Seek current audio track"

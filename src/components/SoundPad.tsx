@@ -28,7 +28,7 @@ export function SoundPad({
       onClick={() => onTrigger(pad)}
       aria-pressed={isActive}
       className={[
-        "group relative flex min-h-[104px] sm:min-h-[112px] w-full flex-col justify-between overflow-hidden rounded-2xl p-3.5 text-left select-none touch-manipulation",
+        "group relative flex min-h-[94px] sm:min-h-[100px] w-full flex-col justify-between overflow-hidden rounded-2xl p-3 text-left select-none touch-manipulation",
         "border transition-all duration-150 ease-out active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500",
         "bg-white/90 dark:bg-zinc-900/85",
         isActive
@@ -123,12 +123,18 @@ export function SoundPad({
       </div>
 
       {/* Bottom Row: Title & Subtitle */}
-      <div className="relative z-10 mt-3">
-        <div className="line-clamp-2 text-[14px] font-semibold leading-tight tracking-tight text-zinc-900 dark:text-zinc-50">
-          {pad.title}
+      <div className="relative z-10 mt-2.5">
+        <div className="flex items-center gap-1.5">
+          <span
+            aria-hidden="true"
+            className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${accent.barColor} opacity-80`}
+          />
+          <span className="truncate text-[13.5px] font-semibold leading-tight tracking-tight text-zinc-900 dark:text-zinc-50">
+            {pad.title}
+          </span>
         </div>
         {pad.subtitle && (
-          <div className="mt-0.5 truncate text-[11.5px] text-zinc-500 dark:text-zinc-400">
+          <div className="mt-0.5 truncate pl-3 text-[11.5px] text-zinc-500 dark:text-zinc-400">
             {pad.subtitle}
           </div>
         )}

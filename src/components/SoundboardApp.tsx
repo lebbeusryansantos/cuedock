@@ -12,6 +12,7 @@ import { useWakeLock } from "@/hooks/useWakeLock";
 import type {
   EventConfig,
   IntermissionTrack,
+  SoundPadItem,
   ToastMessage,
 } from "@/types/audio";
 
@@ -35,6 +36,29 @@ function isAudioFile(file: File): boolean {
 
 function stripExtension(filename: string): string {
   return filename.replace(/\.[^/.]+$/, "");
+}
+
+function getGroupDotClass(category: string): string {
+  const lower = category.toLowerCase();
+  if (lower.includes("comedy") || lower.includes("reaction")) {
+    return "bg-amber-500 dark:bg-amber-400";
+  }
+  if (lower.includes("crowd") || lower.includes("hype")) {
+    return "bg-emerald-500 dark:bg-emerald-400";
+  }
+  if (lower.includes("game") || lower.includes("suspense")) {
+    return "bg-indigo-500 dark:bg-indigo-400";
+  }
+  return "bg-sky-500 dark:bg-sky-400";
+}
+
+function formatHotkeyRange(pads: SoundPadItem[]): string | null {
+  const keys = pads
+    .map((p) => p.hotkey?.toUpperCase())
+    .filter((k): k is string => Boolean(k));
+  if (keys.length === 0) return null;
+  if (keys.length === 1) return `Key ${keys[0]}`;
+  return `Keys ${keys[0]}–${keys[keys.length - 1]}`;
 }
 
 export function SoundboardApp({ config }: SoundboardAppProps) {
@@ -160,6 +184,21 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
       );
     });
   }, [config.sfxPads, selectedCategory, searchQuery]);
+
+  // Grouped view when "All" is selected and search is empty
+  const showGroupedView =
+    selectedCategory === "All" && searchQuery.trim().length === 0;
+
+  const groupedPads = useMemo(() => {
+    if (!showGroupedView) return [];
+    return categories
+      .filter((cat) => cat !== "All")
+      .map((category) => ({
+        category,
+        pads: config.sfxPads.filter((pad) => pad.category === category),
+      }))
+      .filter((group) => group.pads.length > 0);
+  }, [categories, config.sfxPads, showGroupedView]);
 
   // Combined audio queue
   const allTracks = useMemo(
@@ -370,19 +409,58 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
             </div>
           </div>
 
-          {/* Tactile Squircle Pad Grid (2-col mobile, clean 3x3 grid on desktop) */}
+          {/* Tactile Squircle Pad Grid (3 compact grouped sections on "All", flat grid when filtered/searched) */}
           {visiblePads.length > 0 ? (
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
-              {visiblePads.map((pad) => (
-                <SoundPad
-                  key={pad.id}
-                  pad={pad}
-                  activeSfx={audio.activeSfx}
-                  loadStatus={audio.sfxLoadStatus[pad.id]}
-                  onTrigger={audio.playSfx}
-                />
-              ))}
-            </div>
+            showGroupedView ? (
+              <div className="space-y-3.5">
+                {groupedPads.map((group) => {
+                  const keyRange = formatHotkeyRange(group.pads);
+                  return (
+                    <div key={group.category}>
+                      <div className="mb-1.5 flex items-center justify-between px-0.5">
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            aria-hidden="true"
+                            className={`inline-block h-1.5 w-1.5 rounded-full ${getGroupDotClass(group.category)}`}
+                          />
+                          <h3 className="text-[10.5px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                            {group.category}
+                          </h3>
+                        </div>
+                        <span className="font-mono text-[10px] font-medium text-zinc-400 dark:text-zinc-500">
+                          {keyRange ? `${keyRange} · ` : ""}
+                          {group.pads.length}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-2.5">
+                        {group.pads.map((pad) => (
+                          <SoundPad
+                            key={pad.id}
+                            pad={pad}
+                            activeSfx={audio.activeSfx}
+                            loadStatus={audio.sfxLoadStatus[pad.id]}
+                            onTrigger={audio.playSfx}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
+                {visiblePads.map((pad) => (
+                  <SoundPad
+                    key={pad.id}
+                    pad={pad}
+                    activeSfx={audio.activeSfx}
+                    loadStatus={audio.sfxLoadStatus[pad.id]}
+                    onTrigger={audio.playSfx}
+                  />
+                ))}
+              </div>
+            )
           ) : (
             <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-zinc-300 dark:border-zinc-800 py-14 text-center">
               <p className="text-[14px] font-semibold text-zinc-700 dark:text-zinc-300">

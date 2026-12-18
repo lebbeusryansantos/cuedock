@@ -158,10 +158,18 @@ const TIMELINE = [
   {
     date: "Dec 18, 2026",
     title: "Rebrand to CueDock, Audio-Only Queue & Eager Preload",
-    badge: "Current Release",
+    badge: "22b3792",
     upcoming: false,
     description:
       "Rebranded to CueDock for all live events, removed all video/TV-mode bloat, upgraded to a Spotify-style audio queue (Prev/Next, Shuffle, Loop, multi-file local audio drop), and added eager parallel AudioBuffer preloading with per-pad readiness indicators.",
+  },
+  {
+    date: "Dec 18, 2026",
+    title: "3-Group Pad Deck & Live 1h 49m Main Soundtrack",
+    badge: "Current Release",
+    upcoming: false,
+    description:
+      "Organized all 9 SFX pads into 3 color-coded groups of 3 (Comedy & Reactions 1–3, Crowd & Hype 4–6, Games & Suspense 7–9) and wired up the 57 MB continuous main soundtrack with bandwidth-safe preload=\"metadata\" streaming.",
   },
   {
     date: "Next Milestone",
@@ -310,7 +318,7 @@ export default function AboutPage() {
                 {sfxCount} + {trackCount}
               </div>
               <div className="mt-0.5 text-[12px] font-medium text-zinc-500 dark:text-zinc-400">
-                SFX Pads + Default Deck Slot
+                SFX Pads (3×3) + Live Soundtrack
               </div>
             </div>
           </div>

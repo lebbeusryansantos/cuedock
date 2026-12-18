@@ -37,11 +37,12 @@ Pinned at the top of the screen with a frosted-glass background:
 
 ---
 
-### Left Pane — Soundboard Controls & 3×3 Pad Grid
-1. **Category Filter Pills** (`All`, `Reactions / SFX`, `Games`, `General`): Dynamically generated strictly from categories present on the configured SFX pads (so empty categories never appear).
+### Left Pane — Soundboard Controls & Grouped 3×3 Pad Deck
+1. **Category Filter Pills** (`All`, `Comedy & Reactions`, `Crowd & Hype`, `Games & Suspense`): Dynamically generated strictly from categories present on the configured SFX pads (so empty categories never appear).
 2. **`Search SFX...` Bar**: Filters pads live by title, subtitle, category, or hotkey, with a clear (`×`) button and **`Reset filters`** empty-state action.
-3. **9 Tactile Sound Pads** (`2-column` on mobile, clean **`3×3` grid** on desktop):
-   - **Icon badge** (top-left) and desktop **`1–9` keycap badge** (top-right).
+3. **9 Tactile Sound Pads in 3 Balanced Groups of 3** (`2-column` on mobile, compact **`3×3` grouped rows** on desktop):
+   - When **`All`** is selected and search is empty, pads render under 3 slim section headers: **`COMEDY & REACTIONS`** (`Keys 1–3`), **`CROWD & HYPE`** (`Keys 4–6`), and **`GAMES & SUSPENSE`** (`Keys 7–9`). Selecting a category pill or typing a search shows a clean flat filtered grid.
+   - **Icon badge** (top-left), color-coded group dot beside the title, and desktop **`1–9` keycap badge** (top-right).
    - **Subtle pulsing amber dot** (top-right, only while a pad is still downloading/decoding into RAM on slow event Wi-Fi — vanishes automatically as soon as the pad is ready).
    - **While playing:** Glowing accent ring, smooth horizontal background progress fill, 3px bottom progress bar, 3-bar animated equalizer, and live remaining-time countdown (`-0:02`) based on the trimmed playable duration.
    - **Mobile ergonomics:** Uses `touch-action: manipulation` (no legacy tap delay while keeping normal grid scrolling safe) and triggers a 10 ms Android haptic pulse.
@@ -53,7 +54,7 @@ Pure HTML5 `<audio>` deck built for background music, walk-in tracks, and break 
 
 - **Header:** **`Audio Queue`** title + **`+ Add Local File`** button (supports selecting **multiple** `.mp3`, `.wav`, `.m4a`, or `.ogg` audio files at once).
 - **Drag-and-Drop Zone:** Drop one or more audio files straight onto the card to queue them in temporary browser memory (`URL.createObjectURL`). Video files (`.mp4`, `.mov`, `.mkv`, `.webm`, etc.) are strictly rejected with a clean warning toast: `"Audio files only — video files (.mp4, etc.) are not supported."`
-- **Now Playing Stage:** Displays current track title, artist/subtitle, 5 animated equalizer bars while playing, live status pills (`Local · Resets on refresh`, `Auto-Ducked 25%`, `Fading Out…`), or a graceful missing-file card naming `public/audio/main-soundtrack.mp3` with a quick **`Queue Local Audio (.mp3 / .wav)`** button.
+- **Now Playing Stage:** Displays current track title (`Main Event Soundtrack`), subtitle (`Continuous Background Audio · 1h 49m`), 5 animated equalizer bars while playing, live status pills (`Local · Resets on refresh`, `Auto-Ducked 25%`, `Fading Out…`), and streams lazily via `preload="metadata"` so the 57 MB soundtrack never downloads on initial page load until Play is pressed.
 - **Interactive Scrub Bar & Optional Cue Chips:** Elapsed time, total duration + percentage, remaining time, plus amber scrub ticks and clickable named timestamp cue chips whenever a track defines `cues` in `sounds.json`.
 - **Transport Row:** `-10s` (`RotateCcw`), **`Previous Track`** (`SkipBack` — smart Spotify behavior: restarts at `0:00` if past 3 seconds, otherwise skips to the previous track), **Play / Pause**, **`Next Track`** (`SkipForward`), and `+10s` (`RotateCw`).
 - **Playback Modes Row:**
@@ -89,15 +90,15 @@ Pure HTML5 `<audio>` deck built for background music, walk-in tracks, and break 
 
 | Key | Action | Default Pad / Behavior |
 | :--- | :--- | :--- |
-| `1` | Trigger visible SFX pad | **Laugh Track** (`Reactions / SFX`) |
-| `2` | Trigger visible SFX pad | **Fail Trombone** (`Reactions / SFX`) |
-| `3` | Trigger visible SFX pad | **Drumroll** (`Games`) |
-| `4` | Trigger visible SFX pad | **Ba-Dum-Tss** (`Reactions / SFX`) |
-| `5` | Trigger visible SFX pad | **Applause** (`General`) |
-| `6` | Trigger visible SFX pad | **Airhorn** (`Reactions / SFX`) |
-| `7` | Trigger visible SFX pad | **Wrong Answer Buzzer** (`Games`) |
-| `8` | Trigger visible SFX pad | **Cheer / Yay** (`General`) |
-| `9` | Trigger visible SFX pad | **Correct Ding** (`Games`) |
+| `1` | Trigger visible SFX pad | **Laugh Track** (`Comedy & Reactions`) |
+| `2` | Trigger visible SFX pad | **Ba-Dum-Tss** (`Comedy & Reactions`) |
+| `3` | Trigger visible SFX pad | **Fail Trombone** (`Comedy & Reactions`) |
+| `4` | Trigger visible SFX pad | **Applause** (`Crowd & Hype`) |
+| `5` | Trigger visible SFX pad | **Cheer / Yay** (`Crowd & Hype`) |
+| `6` | Trigger visible SFX pad | **Airhorn** (`Crowd & Hype`) |
+| `7` | Trigger visible SFX pad | **Drumroll** (`Games & Suspense`) |
+| `8` | Trigger visible SFX pad | **Correct Ding** (`Games & Suspense`) |
+| `9` | Trigger visible SFX pad | **Wrong Buzzer** (`Games & Suspense`) |
 | `Space` | Toggle Audio Queue Play/Pause | Plays or pauses the current soundtrack (prevents page scroll) |
 | `Shift + ←` | Previous Track | Restarts at `0:00` if past 3s, otherwise skips to previous track |
 | `Shift + →` | Next Track | Skips to next track in the queue (respects `Shuffle`) |
@@ -130,6 +131,7 @@ cuedock/
 │       ├── drumroll.mp3
 │       ├── fail-trombone.mp3
 │       ├── laugh-track.mp3
+│       ├── main-soundtrack.mp3       # 57 MB continuous soundtrack (preload="metadata")
 │       └── wrong-answer-buzzer.mp3
 └── src/
     ├── app/
@@ -210,20 +212,20 @@ npm run build
 ```
 
 ### Tutorial 2: Audio File Checklist (`public/audio/`)
-All 9 core SFX `.mp3` files are already included in `public/audio/`. To enable the default soundtrack slot, drop your `.mp3` file at **`public/audio/main-soundtrack.mp3`**:
+All 9 core SFX `.mp3` files and the 57 MB continuous main soundtrack are included in `public/audio/`:
 
-| # | Name | Exact Path in `public/audio/` | Role |
+| # | Group / Role | Pad / Track Name | Exact Path in `public/audio/` |
 | :-: | :--- | :--- | :--- |
-| 1 | Laugh Track (`1`) | `public/audio/laugh-track.mp3` | SFX Pad (included) |
-| 2 | Fail Trombone (`2`) | `public/audio/fail-trombone.mp3` | SFX Pad (included) |
-| 3 | Drumroll (`3`) | `public/audio/drumroll.mp3` | SFX Pad (included) |
-| 4 | Ba-Dum-Tss (`4`) | `public/audio/ba-dum-tss.mp3` | SFX Pad (included) |
-| 5 | Applause (`5`) | `public/audio/applause.mp3` | SFX Pad (included) |
-| 6 | Airhorn (`6`) | `public/audio/airhorn.mp3` | SFX Pad (included) |
-| 7 | Wrong Answer Buzzer (`7`) | `public/audio/wrong-answer-buzzer.mp3` | SFX Pad (included) |
-| 8 | Cheer / Yay (`8`) | `public/audio/cheer-yay.mp3` | SFX Pad (included) |
-| 9 | Correct Ding (`9`) | `public/audio/correct-ding.mp3` | SFX Pad (included) |
-| 10 | Main Soundtrack | `public/audio/main-soundtrack.mp3` | Default Audio Queue Slot *(add when ready)* |
+| 1 | Comedy & Reactions (`1`) | Laugh Track | `public/audio/laugh-track.mp3` |
+| 2 | Comedy & Reactions (`2`) | Ba-Dum-Tss | `public/audio/ba-dum-tss.mp3` |
+| 3 | Comedy & Reactions (`3`) | Fail Trombone | `public/audio/fail-trombone.mp3` |
+| 4 | Crowd & Hype (`4`) | Applause | `public/audio/applause.mp3` |
+| 5 | Crowd & Hype (`5`) | Cheer / Yay | `public/audio/cheer-yay.mp3` |
+| 6 | Crowd & Hype (`6`) | Airhorn | `public/audio/airhorn.mp3` |
+| 7 | Games & Suspense (`7`) | Drumroll | `public/audio/drumroll.mp3` |
+| 8 | Games & Suspense (`8`) | Correct Ding | `public/audio/correct-ding.mp3` |
+| 9 | Games & Suspense (`9`) | Wrong Buzzer | `public/audio/wrong-answer-buzzer.mp3` |
+| 10 | Audio Queue (`1h 49m` · 57 MB) | Main Event Soundtrack | `public/audio/main-soundtrack.mp3` |
 
 ### Tutorial 3: Add Named Timestamp Cues to `Main Soundtrack`
 Once you drop `public/audio/main-soundtrack.mp3`, add clickable jump cues in `src/data/sounds.json` (convert `minutes:seconds` to total seconds, e.g., `1:15` = `75`):
