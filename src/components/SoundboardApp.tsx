@@ -6,7 +6,7 @@ import { BottomDock } from "@/components/BottomDock";
 import { Header } from "@/components/Header";
 import { IntermissionPlayer } from "@/components/IntermissionPlayer";
 import { SoundPad } from "@/components/SoundPad";
-import { useGlobalAudio } from "@/context/AudioEngineContext";
+import { isRiskyPad, useGlobalAudio } from "@/context/AudioEngineContext";
 import type { EventConfig, SoundPadItem } from "@/types/audio";
 
 const THEME_STORAGE_KEY = "cuedock:theme";
@@ -26,6 +26,9 @@ function getGroupDotClass(category: string): string {
   if (lower.includes("game") || lower.includes("suspense")) {
     return "bg-indigo-500 dark:bg-indigo-400";
   }
+  if (lower.includes("special")) {
+    return "bg-rose-500 dark:bg-rose-400";
+  }
   return "bg-sky-500 dark:bg-sky-400";
 }
 
@@ -43,6 +46,9 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
     audio,
     wakeLock,
     allTracks,
+    safeMode,
+    setSafeMode,
+    triggerSfx,
     handleAddLocalFiles,
     handleRemoveLocalTrack,
     setVisibleSfxPads,
@@ -83,10 +89,19 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
     });
   }, []);
 
-  // Dynamic category pills generated only from categories present on SFX pads
+  // Pads allowed under current Safe Mode setting
+  const availablePads = useMemo(
+    () =>
+      safeMode
+        ? config.sfxPads.filter((pad) => !isRiskyPad(pad))
+        : config.sfxPads,
+    [config.sfxPads, safeMode]
+  );
+
+  // Dynamic category pills generated strictly from currently allowed pads
   const categories = useMemo(() => {
     const padCategorySet = new Set(
-      config.sfxPads.map((pad) => pad.category).filter(Boolean)
+      availablePads.map((pad) => pad.category).filter(Boolean)
     );
     const ordered: string[] = ["All"];
     const seen = new Set<string>(["All"]);
@@ -100,7 +115,7 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
       }
     }
 
-    for (const pad of config.sfxPads) {
+    for (const pad of availablePads) {
       if (pad.category && !seen.has(pad.category)) {
         seen.add(pad.category);
         ordered.push(pad.category);
@@ -108,12 +123,19 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
     }
 
     return ordered;
-  }, [config.categories, config.sfxPads]);
+  }, [availablePads, config.categories]);
 
-  // Visible SFX pads matching selected category + search query
+  // If Safe Mode hides the currently selected category (e.g. "Special"), reset to "All"
+  useEffect(() => {
+    if (selectedCategory !== "All" && !categories.includes(selectedCategory)) {
+      setSelectedCategory("All");
+    }
+  }, [categories, selectedCategory]);
+
+  // Visible SFX pads matching Safe Mode + selected category + search query
   const visiblePads = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return config.sfxPads.filter((pad) => {
+    return availablePads.filter((pad) => {
       const catMatch =
         selectedCategory === "All" || pad.category === selectedCategory;
       if (!catMatch) return false;
@@ -125,9 +147,9 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
         (pad.hotkey?.toLowerCase().includes(q) ?? false)
       );
     });
-  }, [config.sfxPads, selectedCategory, searchQuery]);
+  }, [availablePads, selectedCategory, searchQuery]);
 
-  // Sync visible pads into global audio context (clear on unmount so 1-9 don't fire on /about)
+  // Sync visible pads into global audio context (clear on unmount so hotkeys don't fire on /about)
   useEffect(() => {
     setVisibleSfxPads(visiblePads);
   }, [visiblePads, setVisibleSfxPads]);
@@ -142,16 +164,25 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
   const showGroupedView =
     selectedCategory === "All" && searchQuery.trim().length === 0;
 
-  const groupedPads = useMemo(() => {
-    if (!showGroupedView) return [];
-    return categories
+  const { coreGroups, specialPads } = useMemo(() => {
+    if (!showGroupedView) {
+      return {
+        coreGroups: [] as Array<{ category: string; pads: SoundPadItem[] }>,
+        specialPads: [] as SoundPadItem[],
+      };
+    }
+    const special = availablePads.filter((pad) => isRiskyPad(pad));
+    const core = categories
       .filter((cat) => cat !== "All")
       .map((category) => ({
         category,
-        pads: config.sfxPads.filter((pad) => pad.category === category),
+        pads: availablePads.filter(
+          (pad) => pad.category === category && !isRiskyPad(pad)
+        ),
       }))
       .filter((group) => group.pads.length > 0);
-  }, [categories, config.sfxPads, showGroupedView]);
+    return { coreGroups: core, specialPads: special };
+  }, [availablePads, categories, showGroupedView]);
 
   return (
     <div className="flex min-h-dvh flex-col bg-zinc-50 dark:bg-zinc-950">
@@ -166,6 +197,8 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
         onPlayerVolumeChange={audio.setPlayerVolume}
         fallbackSynthEnabled={audio.fallbackSynthEnabled}
         onFallbackSynthChange={audio.setFallbackSynthEnabled}
+        safeMode={safeMode}
+        onSafeModeChange={setSafeMode}
         wakeLockSupported={wakeLock.isSupported}
         wakeLockEnabled={wakeLock.isEnabled}
         wakeLockActive={wakeLock.isActive}
@@ -275,11 +308,11 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
             </div>
           </div>
 
-          {/* Tactile Squircle Pad Grid (3 compact grouped sections on "All", flat grid when filtered/searched) */}
+          {/* Tactile Squircle Pad Grid (3 core groups + dedicated Special · Risky section on "All") */}
           {visiblePads.length > 0 ? (
             showGroupedView ? (
               <div className="space-y-3.5">
-                {groupedPads.map((group) => {
+                {coreGroups.map((group) => {
                   const keyRange = formatHotkeyRange(group.pads);
                   return (
                     <div key={group.category}>
@@ -306,13 +339,45 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
                             pad={pad}
                             activeSfx={audio.activeSfx}
                             loadStatus={audio.sfxLoadStatus[pad.id]}
-                            onTrigger={audio.playSfx}
+                            onTrigger={triggerSfx}
                           />
                         ))}
                       </div>
                     </div>
                   );
                 })}
+
+                {/* Separate Special · Risky Section below the 3x3 core grid */}
+                {specialPads.length > 0 && (
+                  <div className="border-t border-dashed border-amber-500/30 dark:border-rose-500/30 pt-3.5">
+                    <div className="mb-1.5 flex items-center justify-between px-0.5">
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          aria-hidden="true"
+                          className="inline-block h-1.5 w-1.5 rounded-full bg-rose-500 dark:bg-rose-400"
+                        />
+                        <h3 className="text-[10.5px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+                          SPECIAL · RISKY
+                        </h3>
+                      </div>
+                      <span className="font-mono text-[10px] font-medium text-amber-700/80 dark:text-amber-300/80">
+                        {formatHotkeyRange(specialPads) ?? "Guarded"}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-2.5">
+                      {specialPads.map((pad) => (
+                        <SoundPad
+                          key={pad.id}
+                          pad={pad}
+                          activeSfx={audio.activeSfx}
+                          loadStatus={audio.sfxLoadStatus[pad.id]}
+                          onTrigger={triggerSfx}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
@@ -322,7 +387,7 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
                     pad={pad}
                     activeSfx={audio.activeSfx}
                     loadStatus={audio.sfxLoadStatus[pad.id]}
-                    onTrigger={audio.playSfx}
+                    onTrigger={triggerSfx}
                   />
                 ))}
               </div>

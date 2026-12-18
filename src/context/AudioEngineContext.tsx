@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { ToastStack } from "@/components/ToastStack";
+import { WarningConfirmModal } from "@/components/WarningConfirmModal";
 import { useAudioEngine } from "@/hooks/useAudioEngine";
 import { useWakeLock, type UseWakeLockResult } from "@/hooks/useWakeLock";
 import type {
@@ -19,6 +20,8 @@ import type {
   SoundPadItem,
   ToastMessage,
 } from "@/types/audio";
+
+const SAFE_MODE_STORAGE_KEY = "cuedock:safeMode";
 
 const VIDEO_EXT_REGEX = /\.(mp4|mov|mkv|webm|avi|m4v|wmv|flv)$/i;
 const AUDIO_EXT_REGEX = /\.(mp3|wav|m4a|ogg|aac|flac)$/i;
@@ -36,6 +39,10 @@ function stripExtension(filename: string): string {
   return filename.replace(/\.[^/.]+$/, "");
 }
 
+export function isRiskyPad(pad: SoundPadItem): boolean {
+  return Boolean(pad.isSpecial || pad.requiresWarning);
+}
+
 type AudioEngineReturn = ReturnType<typeof useAudioEngine>;
 
 export interface AudioEngineContextValue {
@@ -43,6 +50,9 @@ export interface AudioEngineContextValue {
   audio: AudioEngineReturn;
   wakeLock: UseWakeLockResult;
   allTracks: IntermissionTrack[];
+  safeMode: boolean;
+  setSafeMode: (enabled: boolean) => void;
+  triggerSfx: (pad: SoundPadItem) => void;
   handleAddLocalFiles: (fileList: FileList | File[]) => void;
   handleRemoveLocalTrack: (trackId: string) => void;
   setVisibleSfxPads: (pads: SoundPadItem[]) => void;
@@ -64,6 +74,19 @@ export function AudioEngineProvider({
   const [localTracks, setLocalTracks] = useState<IntermissionTrack[]>([]);
   const objectUrlsRef = useRef<Map<string, string>>(new Map());
 
+  // Safe Mode (persisted in localStorage, defaults to false)
+  const [safeMode, setSafeModeState] = useState<boolean>(false);
+
+  // Session-only skip for risky clip warnings (React memory ONLY — never persisted)
+  const [skipWarningSession, setSkipWarningSession] = useState<boolean>(false);
+  const [pendingWarningPad, setPendingWarningPad] =
+    useState<SoundPadItem | null>(null);
+
+  const safeModeRef = useRef(safeMode);
+  const skipWarningSessionRef = useRef(skipWarningSession);
+  safeModeRef.current = safeMode;
+  skipWarningSessionRef.current = skipWarningSession;
+
   // Visible SFX pads synced from the active soundboard route (empty on /about)
   const [visibleSfxPads, setVisibleSfxPads] = useState<SoundPadItem[]>(
     config.sfxPads
@@ -72,6 +95,18 @@ export function AudioEngineProvider({
   // Global non-blocking toast stack
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const toastTimersRef = useRef<Map<string, number>>(new Map());
+
+  // Hydrate Safe Mode preference from localStorage
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(SAFE_MODE_STORAGE_KEY);
+      if (saved === "true" || saved === "false") {
+        setSafeModeState(saved === "true");
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+  }, []);
 
   const dismissToast = useCallback((id: string) => {
     const timer = toastTimersRef.current.get(id);
@@ -115,6 +150,20 @@ export function AudioEngineProvider({
     [config.intermissionTracks, localTracks]
   );
 
+  const playSfxRef = useRef<((pad: SoundPadItem) => void) | null>(null);
+
+  // Unified SFX trigger guard for BOTH clicks/taps and keyboard hotkeys
+  const triggerSfx = useCallback((pad: SoundPadItem) => {
+    if (safeModeRef.current && isRiskyPad(pad)) {
+      return;
+    }
+    if (pad.requiresWarning && !skipWarningSessionRef.current) {
+      setPendingWarningPad(pad);
+      return;
+    }
+    playSfxRef.current?.(pad);
+  }, []);
+
   const wakeLock = useWakeLock();
   const audio = useAudioEngine({
     sfxPads: config.sfxPads,
@@ -122,7 +171,52 @@ export function AudioEngineProvider({
     tracks: allTracks,
     onToast: pushToast,
     onBeforeShutdown: revokeAllObjectUrls,
+    onTriggerSfx: triggerSfx,
+    suspendShortcuts: Boolean(pendingWarningPad),
   });
+
+  playSfxRef.current = audio.playSfx;
+
+  const setSafeMode = useCallback(
+    (enabled: boolean) => {
+      setSafeModeState(enabled);
+      safeModeRef.current = enabled;
+      try {
+        localStorage.setItem(SAFE_MODE_STORAGE_KEY, String(enabled));
+      } catch {
+        // Ignore
+      }
+      if (enabled) {
+        setPendingWarningPad(null);
+        // If a risky/special pad is actively playing when Safe Mode turns ON, stop it immediately
+        if (audio.activeSfx) {
+          const activePad = config.sfxPads.find(
+            (p) => p.id === audio.activeSfx?.id
+          );
+          if (activePad && isRiskyPad(activePad)) {
+            audio.stopSfx();
+          }
+        }
+      }
+    },
+    [audio, config.sfxPads]
+  );
+
+  const handleConfirmWarning = useCallback(
+    (pad: SoundPadItem, skipForSession: boolean) => {
+      if (skipForSession) {
+        setSkipWarningSession(true);
+        skipWarningSessionRef.current = true;
+      }
+      setPendingWarningPad(null);
+      audio.playSfx(pad);
+    },
+    [audio]
+  );
+
+  const handleCancelWarning = useCallback(() => {
+    setPendingWarningPad(null);
+  }, []);
 
   const handleAddLocalFiles = useCallback(
     (fileList: FileList | File[]) => {
@@ -213,6 +307,9 @@ export function AudioEngineProvider({
       audio,
       wakeLock,
       allTracks,
+      safeMode,
+      setSafeMode,
+      triggerSfx,
       handleAddLocalFiles,
       handleRemoveLocalTrack,
       setVisibleSfxPads,
@@ -223,6 +320,9 @@ export function AudioEngineProvider({
       audio,
       wakeLock,
       allTracks,
+      safeMode,
+      setSafeMode,
+      triggerSfx,
       handleAddLocalFiles,
       handleRemoveLocalTrack,
       pushToast,
@@ -240,6 +340,12 @@ export function AudioEngineProvider({
       />
 
       <ToastStack toasts={toasts} onDismiss={dismissToast} />
+
+      <WarningConfirmModal
+        pad={pendingWarningPad}
+        onCancel={handleCancelWarning}
+        onConfirm={handleConfirmWarning}
+      />
 
       {children}
     </AudioEngineContext.Provider>

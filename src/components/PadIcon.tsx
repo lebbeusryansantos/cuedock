@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  AlertTriangle,
   Bell,
   CheckCircle2,
   Clapperboard,
@@ -25,6 +26,7 @@ import {
 import type { ComponentType } from "react";
 
 const ICON_MAP: Record<string, ComponentType<LucideProps>> = {
+  AlertTriangle,
   Bell,
   CheckCircle2,
   Clapperboard,

@@ -4,7 +4,8 @@
   "categories": [
     "Comedy & Reactions",
     "Crowd & Hype",
-    "Games & Suspense"
+    "Games & Suspense",
+    "Special"
   ],
   "sfxPads": [
     {
@@ -123,6 +124,23 @@
       "defaultVolume": 0.8,
       "fallbackPreset": "buzzer",
       "fallbackDurationSec": 1.4
+    },
+    {
+      "id": "hahaha-gago",
+      "title": "HAHAHAHA GAGO!",
+      "subtitle": "Cong TV · Risky reaction",
+      "category": "Special",
+      "src": "/audio/sfx/special/hahaha-gago.mp3",
+      "hotkey": "0",
+      "accentColor": "rose",
+      "icon": "AlertTriangle",
+      "defaultVolume": 0.8,
+      "fallbackPreset": "laugh",
+      "fallbackDurationSec": 2.0,
+      "isSpecial": true,
+      "requiresWarning": true,
+      "warningTitle": "Check the room first!",
+      "warningMessage": "This special clip contains explicit Tagalog profanity (\"HAHAHAHA GAGO!\" — Cong TV). Make sure no elders, profs, or formal guests are within earshot before blasting it."
     }
   ],
   "intermissionTracks": [

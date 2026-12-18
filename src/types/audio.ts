@@ -45,6 +45,12 @@ export interface SoundPadItem {
   /** Optional synth preset & duration used only when the media file is missing */
   fallbackPreset?: FallbackSynthPreset;
   fallbackDurationSec?: number;
+  /** Marks pad as a Special / Risky sound rendered separately and hidden in Safe Mode */
+  isSpecial?: boolean;
+  /** If true, intercepts clicks and hotkeys with a confirmation modal before playback */
+  requiresWarning?: boolean;
+  warningTitle?: string;
+  warningMessage?: string;
 }
 
 export interface TimestampCue {

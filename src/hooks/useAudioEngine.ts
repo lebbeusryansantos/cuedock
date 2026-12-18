@@ -109,6 +109,8 @@ interface UseAudioEngineParams {
   tracks: IntermissionTrack[];
   onToast: (toast: Omit<ToastMessage, "id">) => void;
   onBeforeShutdown?: () => void;
+  onTriggerSfx?: (pad: SoundPadItem) => void;
+  suspendShortcuts?: boolean;
 }
 
 export function useAudioEngine({
@@ -117,6 +119,8 @@ export function useAudioEngine({
   tracks,
   onToast,
   onBeforeShutdown,
+  onTriggerSfx,
+  suspendShortcuts = false,
 }: UseAudioEngineParams) {
   // Channel & volume settings
   const [channelMode, setChannelModeState] = useState<ChannelMode>("auto-duck");
@@ -200,6 +204,8 @@ export function useAudioEngine({
   const pendingSeekRef = useRef<number | null>(null);
   const onToastRef = useRef(onToast);
   const onBeforeShutdownRef = useRef(onBeforeShutdown);
+  const onTriggerSfxRef = useRef(onTriggerSfx);
+  const suspendShortcutsRef = useRef(suspendShortcuts);
 
   channelModeRef.current = channelMode;
   sfxVolumeRef.current = sfxVolume;
@@ -214,6 +220,8 @@ export function useAudioEngine({
   visiblePadsRef.current = visibleSfxPads;
   onToastRef.current = onToast;
   onBeforeShutdownRef.current = onBeforeShutdown;
+  onTriggerSfxRef.current = onTriggerSfx;
+  suspendShortcutsRef.current = suspendShortcuts;
 
   const currentTrack: IntermissionTrack | null =
     tracks[currentTrackIndex] ?? tracks[0] ?? null;
@@ -1524,9 +1532,16 @@ export function useAudioEngine({
     }
   }, []);
 
-  // Desktop keyboard shortcuts (active across routes; SFX hotkeys match visible pads only)
+  // Stop only the currently playing SFX (used e.g. if Safe Mode turns ON mid-clip)
+  const stopSfx = useCallback(() => {
+    sfxPlayTokenRef.current += 1;
+    stopSfxInternal({ restoreDuck: true });
+  }, [stopSfxInternal]);
+
+  // Desktop keyboard shortcuts (active across routes; paused while warning modal is open)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (suspendShortcutsRef.current) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
 
       const target = e.target as HTMLElement | null;
@@ -1574,7 +1589,11 @@ export function useAudioEngine({
       );
       if (matchedPad) {
         e.preventDefault();
-        playSfx(matchedPad);
+        if (onTriggerSfxRef.current) {
+          onTriggerSfxRef.current(matchedPad);
+        } else {
+          playSfx(matchedPad);
+        }
       }
     };
 
@@ -1673,6 +1692,7 @@ export function useAudioEngine({
     sfxLoadStatus,
     activeSfx,
     playSfx,
+    stopSfx,
     currentTrack,
     currentTrackIndex,
     selectTrack,

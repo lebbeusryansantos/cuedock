@@ -77,7 +77,7 @@ const STACK_ITEMS = [
     name: "Lucide React",
     role: "Crisp tree-shaken icons",
     detail:
-      "Provides clean iconography across the dock, mixer, audio queue player, and 19 explicitly mapped pad icons in PadIcon.tsx.",
+      "Provides clean iconography across the dock, mixer, audio queue player, and 20 explicitly mapped pad icons in PadIcon.tsx.",
     icon: Sparkles,
     tint: "bg-amber-500/12 text-amber-600 dark:text-amber-400",
   },
@@ -85,7 +85,7 @@ const STACK_ITEMS = [
     name: "Web Audio API",
     role: "Eager AudioBuffer SFX + synth",
     detail:
-      "Fetches and decodes all 9 SFX MP3s in parallel into RAM with automatic leading-silence skipping for instant playback, plus powers fallbackSynth.ts.",
+      "Fetches and decodes all SFX MP3s in parallel into RAM with automatic leading-silence skipping for instant playback, plus powers fallbackSynth.ts.",
     icon: AudioLines,
     tint: "bg-violet-500/12 text-violet-600 dark:text-violet-400",
   },
@@ -183,10 +183,18 @@ const TIMELINE = [
   {
     date: "Dec 18, 2026",
     title: "Persistent Cross-Route Audio & iPad Lock-Screen Support",
-    badge: "Current Release",
+    badge: "f8b7740",
     upcoming: false,
     description:
       "Hoisted the audio engine into a root AudioEngineProvider so music keeps playing across / and /about, added full Media Session Lock Screen / Control Center controls + native single-track looping for locked iPads, clean pagehide shutdown on tab close, and floating Now Playing + Back to Top controls on /about.",
+  },
+  {
+    date: "Dec 18, 2026",
+    title: "Special / Risky SFX Guard & Safe Mode Toggle",
+    badge: "Current Release",
+    upcoming: false,
+    description:
+      "Added a dedicated Special · Risky SFX section (Key 0) with a frosted confirmation warning modal (session-only skip) and a persisted Safe Mode toggle in the Mixer to hide risky pads for formal or school events.",
   },
   {
     date: "Next Milestone",
@@ -335,7 +343,7 @@ export default function AboutPage() {
                 {sfxCount} + {trackCount}
               </div>
               <div className="mt-0.5 text-[12px] font-medium text-zinc-500 dark:text-zinc-400">
-                SFX Pads (3×3) + Live Soundtrack
+                SFX Pads + Live Soundtrack
               </div>
             </div>
           </div>

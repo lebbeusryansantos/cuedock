@@ -9,6 +9,7 @@ import {
   Keyboard,
   Moon,
   Radio,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Sun,
@@ -29,6 +30,8 @@ interface HeaderProps {
   onPlayerVolumeChange: (v: number) => void;
   fallbackSynthEnabled: boolean;
   onFallbackSynthChange: (enabled: boolean) => void;
+  safeMode: boolean;
+  onSafeModeChange: (enabled: boolean) => void;
   wakeLockSupported: boolean;
   wakeLockEnabled: boolean;
   wakeLockActive: boolean;
@@ -48,6 +51,8 @@ export function Header({
   onPlayerVolumeChange,
   fallbackSynthEnabled,
   onFallbackSynthChange,
+  safeMode,
+  onSafeModeChange,
   wakeLockSupported,
   wakeLockEnabled,
   wakeLockActive,
@@ -309,6 +314,38 @@ export function Header({
                 </div>
               </div>
 
+              {/* Safe Mode (Hide Risky Pads) Toggle */}
+              <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-zinc-200/80 dark:border-zinc-800 pt-3.5">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-[12px] font-medium text-zinc-800 dark:text-zinc-200">
+                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
+                    Safe Mode (Hide Risky)
+                  </div>
+                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                    Hide risky pads &amp; disable hotkey 0
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={safeMode}
+                  onClick={() => onSafeModeChange(!safeMode)}
+                  className={[
+                    "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors",
+                    safeMode
+                      ? "bg-emerald-500"
+                      : "bg-zinc-300 dark:bg-zinc-700",
+                  ].join(" ")}
+                >
+                  <span
+                    className={[
+                      "inline-block h-5 w-5 transform rounded-full bg-white shadow-xs transition-transform",
+                      safeMode ? "translate-x-5.5" : "translate-x-0.5",
+                    ].join(" ")}
+                  />
+                </button>
+              </div>
+
               {/* Missing File Demo Synth Toggle */}
               <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-zinc-200/80 dark:border-zinc-800 pt-3.5">
                 <div className="min-w-0">
@@ -350,7 +387,7 @@ export function Header({
                 <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-zinc-600 dark:text-zinc-300">
                   <span>
                     <kbd className="rounded bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 font-mono text-[10px]">
-                      1–9
+                      {safeMode ? "1–9" : "1–9, 0"}
                     </kbd>{" "}
                     Trigger SFX
                   </span>

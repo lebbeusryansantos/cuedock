@@ -31,18 +31,21 @@ Pinned at the top of the screen with a frosted-glass background:
 | **Brand badge, Title & Subtitle** (`CueDock` / `Live Event Soundboard & Audio Deck`) | Driven directly by `eventTitle` and `eventSubtitle` in `src/data/sounds.json`. |
 | **`Overlay + Auto-Duck` \| `Strict Cut`** *(desktop `lg+` screens)* | Switches how SFX pads interact with the Audio Queue. In **`Overlay + Auto-Duck`** (default), background audio smoothly dips to 25% while an SFX plays, then ramps back to 100%. In **`Strict Cut`**, triggering any pad immediately pauses the background audio. |
 | **`About` button** (`Info` icon) | Opens the dedicated [`/about`](/about) showcase & case-study page. |
-| **`Mixer` button** (`SlidersHorizontal` icon) | Opens the floating **Audio Mixer & Channels** popover (Channel Behavior, `SFX Volume` 0–100% default 85%, `Player Volume` 0–100% default 75%, `Placeholder Synth` switch default ON, and desktop Keyboard Shortcuts hint). |
+| **`Mixer` button** (`SlidersHorizontal` icon) | Opens the floating **Audio Mixer & Channels** popover (Channel Behavior, `SFX Volume` 0–100% default 85%, `Player Volume` 0–100% default 75%, **`Safe Mode (Hide Risky)`** switch default OFF, `Placeholder Synth` switch default ON, and desktop Keyboard Shortcuts hint). |
 | **`Keep Awake` / `Awake` button** (`EyeOff` / `Eye` icon) | Uses the Screen Wake Lock API over HTTPS to stop your phone or laptop from sleeping mid-event. |
 | **Theme Toggle** (`Sun` / `Moon` icon) | Switches between **Dark Mode** (default) and **Light Mode**, saved in `localStorage` (`cuedock:theme`). |
 
 ---
 
-### Left Pane — Soundboard Controls & Grouped 3×3 Pad Deck
-1. **Category Filter Pills** (`All`, `Comedy & Reactions`, `Crowd & Hype`, `Games & Suspense`): Dynamically generated strictly from categories present on the configured SFX pads (so empty categories never appear).
+### Left Pane — Soundboard Controls, Grouped 3×3 Core Deck & Special Section
+1. **Category Filter Pills** (`All`, `Comedy & Reactions`, `Crowd & Hype`, `Games & Suspense`, `Special`): Dynamically generated strictly from allowed pads (when **Safe Mode** is ON, the `Special` pill disappears automatically).
 2. **`Search SFX...` Bar**: Filters pads live by title, subtitle, category, or hotkey, with a clear (`×`) button and **`Reset filters`** empty-state action.
-3. **9 Tactile Sound Pads in 3 Balanced Groups of 3** (`2-column` on mobile, compact **`3×3` grouped rows** on desktop):
-   - When **`All`** is selected and search is empty, pads render under 3 slim section headers: **`COMEDY & REACTIONS`** (`Keys 1–3`), **`CROWD & HYPE`** (`Keys 4–6`), and **`GAMES & SUSPENSE`** (`Keys 7–9`). Selecting a category pill or typing a search shows a clean flat filtered grid.
-   - **Icon badge** (top-left), color-coded group dot beside the title, and desktop **`1–9` keycap badge** (top-right).
+3. **9 Core Sound Pads in 3 Balanced Groups of 3 + Dedicated `SPECIAL · RISKY` Section**:
+   - When **`All`** is selected and search is empty, the 9 core pads render under 3 slim section headers: **`COMEDY & REACTIONS`** (`Keys 1–3`), **`CROWD & HYPE`** (`Keys 4–6`), and **`GAMES & SUSPENSE`** (`Keys 7–9`).
+   - Below the 3×3 core grid sits a separate **`SPECIAL · RISKY`** section (`Key 0` — **`HAHAHAHA GAGO!`**) styled with a distinct amber/rose caution border and **`RISKY`** badge so it can never be mistaken for `Laugh Track` in a dark room.
+   - **Confirmation Warning Guard:** Triggering a pad with `requiresWarning: true` (via click, tap, or hotkey `0`) never fires immediately — it opens a frosted-glass confirmation modal (`Cancel` / `Play Anyway`, plus an unchecked-by-default **`Skip warning for this session`** toggle stored in memory only so refreshing re-arms the warning).
+   - **Safe Mode (`cuedock:safeMode`):** Flipping **`Safe Mode (Hide Risky)`** ON inside the Mixer hides all risky/special pads, hides the `Special` category pill, disables hotkey `0`, and stops any risky clip if currently playing — ideal for school events or formal assemblies.
+   - **Icon badge** (top-left), color-coded group dot beside the title, and desktop **`1–9, 0` keycap badge** (top-right).
    - **Subtle pulsing amber dot** (top-right, only while a pad is still downloading/decoding into RAM on slow event Wi-Fi — vanishes automatically as soon as the pad is ready).
    - **While playing:** Glowing accent ring, smooth horizontal background progress fill, 3px bottom progress bar, 3-bar animated equalizer, and live remaining-time countdown (`-0:02`) based on the trimmed playable duration.
    - **Mobile ergonomics:** Uses `touch-action: manipulation` (no legacy tap delay while keeping normal grid scrolling safe) and triggers a 10 ms Android haptic pulse.
@@ -104,6 +107,7 @@ Pure HTML5 `<audio>` deck built for background music, walk-in tracks, and break 
 | `7` | Trigger visible SFX pad | **Drumroll** (`Games & Suspense`) |
 | `8` | Trigger visible SFX pad | **Correct Ding** (`Games & Suspense`) |
 | `9` | Trigger visible SFX pad | **Wrong Buzzer** (`Games & Suspense`) |
+| `0` | Trigger Special pad *(guarded)* | **HAHAHAHA GAGO!** (`Special` — opens warning modal unless skipped for session; disabled in Safe Mode) |
 | `Space` | Toggle Audio Queue Play/Pause | Plays or pauses the current soundtrack (prevents page scroll) |
 | `Shift + ←` | Previous Track | Restarts at `0:00` if past 3s, otherwise skips to previous track |
 | `Shift + →` | Next Track | Skips to next track in the queue (respects `Shuffle`) |
@@ -136,10 +140,12 @@ cuedock/
 │       │   │   ├── applause.mp3
 │       │   │   ├── cheer-yay.mp3
 │       │   │   └── airhorn.mp3
-│       │   └── games/                # Games & Suspense (Keys 7–9)
-│       │       ├── drumroll.mp3
-│       │       ├── correct-ding.mp3
-│       │       └── wrong-answer-buzzer.mp3
+│       │   ├── games/                # Games & Suspense (Keys 7–9)
+│       │   │   ├── drumroll.mp3
+│       │   │   ├── correct-ding.mp3
+│       │   │   └── wrong-answer-buzzer.mp3
+│       │   └── special/              # Special · Risky (Key 0, guarded by warning modal)
+│       │       └── hahaha-gago.mp3
 │       └── soundtracks/              # Long-form background audio (preload="metadata")
 │           └── main-soundtrack.mp3   # 57 MB continuous soundtrack (1h 49m)
 └── src/
@@ -156,8 +162,9 @@ cuedock/
     │   ├── IntermissionPlayer.tsx    # Pure-audio Spotify-style queue player + local audio drop
     │   ├── PadIcon.tsx               # Maps 19 Lucide icons by name
     │   ├── SoundboardApp.tsx         # Main client container, filters, strict audio-only drop handler
-    │   ├── SoundPad.tsx              # Squircle SFX pad with readiness dot, progress fill & keycap
-    │   └── ToastStack.tsx            # Top-right non-blocking toast stack
+    │   ├── SoundPad.tsx              # Squircle SFX pad with readiness dot, risky badge & progress fill
+    │   ├── ToastStack.tsx            # Top-right non-blocking toast stack
+    │   └── WarningConfirmModal.tsx   # Frosted confirmation modal for risky/special SFX pads
     ├── context/
     │   └── AudioEngineContext.tsx    # Root global audio provider & persistent <audio> element
     ├── data/
@@ -199,12 +206,12 @@ cuedock/
 | `eventTitle` | Yes | `string` | Header & browser tab title (`"CueDock"`) |
 | `eventSubtitle` | No | `string` | Header subtitle & meta description (`"Live Event Soundboard & Audio Deck"`) |
 | `categories` | No | `string[]` | Display order of category filter pills (only categories used by pads render) |
-| `sfxPads` | Yes | `SoundPadItem[]` | List of SFX pads (`1–9` hotkeys, `accentColor`, `icon`, `defaultVolume`, `fallbackPreset`, `fallbackDurationSec`) |
+| `sfxPads` | Yes | `SoundPadItem[]` | List of SFX pads (`1–9, 0` hotkeys, `accentColor`, `icon`, `defaultVolume`, `fallbackPreset`, `fallbackDurationSec`, plus optional `isSpecial`, `requiresWarning`, `warningTitle`, `warningMessage`) |
 | `intermissionTracks` | Yes | `IntermissionTrack[]` | Audio queue starter tracks (`id`, `title`, `artist`, `src`, `defaultVolume`, `durationHintSec`, `cues`) |
 | `spotifyPlaylists` | No | `SpotifyPlaylistLink[]` | Optional Spotify Quick Launch pills (`{ id, title, subtitle?, url }`) — hidden when empty (`[]`) |
 
 **Supported `accentColor` tokens:** `rose`, `amber`, `emerald`, `sky` *(default)*, `violet`, `red`, `indigo`, `teal`, `orange`, `pink`.
-**Supported `icon` names (19):** `Bell`, `CheckCircle2`, `Clapperboard`, `Drum`, `Flame`, `Frown`, `Gift`, `Laugh`, `Megaphone`, `Music`, `PartyPopper`, `Snowflake`, `Sparkles`, `Star`, `Timer`, `Trophy`, `Volume2` *(default)*, `XCircle`, `Zap`.
+**Supported `icon` names (20):** `AlertTriangle`, `Bell`, `CheckCircle2`, `Clapperboard`, `Drum`, `Flame`, `Frown`, `Gift`, `Laugh`, `Megaphone`, `Music`, `PartyPopper`, `Snowflake`, `Sparkles`, `Star`, `Timer`, `Trophy`, `Volume2` *(default)*, `XCircle`, `Zap`.
 
 ---
 
@@ -223,7 +230,7 @@ npm run build
 ```
 
 ### Tutorial 2: Audio File Checklist (`public/audio/`)
-All 9 core SFX `.mp3` files (organized under `public/audio/sfx/`) and the 57 MB continuous main soundtrack (`public/audio/soundtracks/`) are already included:
+All 9 core SFX `.mp3` files, 1 Special risky `.mp3` pad (`public/audio/sfx/special/`), and the 57 MB continuous main soundtrack (`public/audio/soundtracks/`) are already included:
 
 | # | Group / Role | Pad / Track Name | Exact Path in `public/audio/` |
 | :-: | :--- | :--- | :--- |
@@ -236,7 +243,8 @@ All 9 core SFX `.mp3` files (organized under `public/audio/sfx/`) and the 57 MB 
 | 7 | Games & Suspense (`7`) | Drumroll | `public/audio/sfx/games/drumroll.mp3` |
 | 8 | Games & Suspense (`8`) | Correct Ding | `public/audio/sfx/games/correct-ding.mp3` |
 | 9 | Games & Suspense (`9`) | Wrong Buzzer | `public/audio/sfx/games/wrong-answer-buzzer.mp3` |
-| 10 | Audio Queue (`1h 49m` · 57 MB) | Main Event Soundtrack | `public/audio/soundtracks/main-soundtrack.mp3` |
+| 10 | Special · Risky (`0`) | HAHAHAHA GAGO! | `public/audio/sfx/special/hahaha-gago.mp3` |
+| 11 | Audio Queue (`1h 49m` · 57 MB) | Main Event Soundtrack | `public/audio/soundtracks/main-soundtrack.mp3` |
 
 ### Tutorial 3: Add Named Timestamp Cues to `Main Event Soundtrack`
 Add clickable jump cues to `main-soundtrack` inside `src/data/sounds.json` (convert `minutes:seconds` to total seconds, e.g., `1:15` = `75`):
