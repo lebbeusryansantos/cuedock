@@ -15,7 +15,7 @@ import type {
   ToastMessage,
 } from "@/types/audio";
 
-const THEME_STORAGE_KEY = "crowdcue:theme";
+const THEME_STORAGE_KEY = "cuedock:theme";
 
 const VIDEO_EXT_REGEX = /\.(mp4|mov|mkv|webm|avi|m4v|wmv|flv)$/i;
 const AUDIO_EXT_REGEX = /\.(mp3|wav|m4a|ogg|aac|flac)$/i;

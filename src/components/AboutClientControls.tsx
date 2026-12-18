@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Check, Link2, Moon, Sun } from "lucide-react";
 
-const THEME_STORAGE_KEY = "crowdcue:theme";
+const THEME_STORAGE_KEY = "cuedock:theme";
 
 export function AboutThemeToggle() {
   const [isDark, setIsDark] = useState(true);

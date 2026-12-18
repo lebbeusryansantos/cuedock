@@ -18,10 +18,10 @@ import {
 } from "@/utils/fallbackSynth";
 
 const STORAGE_KEYS = {
-  channelMode: "crowdcue:channelMode",
-  sfxVolume: "crowdcue:sfxVolume",
-  playerVolume: "crowdcue:playerVolume",
-  fallbackSynth: "crowdcue:fallbackSynth",
+  channelMode: "cuedock:channelMode",
+  sfxVolume: "cuedock:sfxVolume",
+  playerVolume: "cuedock:playerVolume",
+  fallbackSynth: "cuedock:fallbackSynth",
 };
 
 const LEGACY_STORAGE_KEYS = {

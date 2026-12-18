@@ -1,6 +1,9 @@
-# CrowdCue — Live Event Soundboard & Audio Deck
+# CueDock — Live Event Soundboard & Audio Deck
 
-**CrowdCue** is a clean, zero-backend, **pure-audio** web app for running instant sound effects and background audio queues at any live event — family gatherings, board game nights, school events, general assemblies, trivia nights, org programs, and holiday parties. Everything runs directly inside your browser with **no database**, **no backend API**, **no video bloat**, and **no environment variables** required. You customize every pad, track, shortcut, and timestamp cue by editing one plain-text file (`src/data/sounds.json`), and deploy directly on **GitHub + Vercel**.
+**CueDock** is a clean, zero-backend, **pure-audio** web app for running instant sound effects and background audio queues at any live event — family gatherings, board game nights, school events, general assemblies, trivia nights, org programs, and holiday parties. Everything runs directly inside your browser with **no database**, **no backend API**, **no video bloat**, and **no environment variables** required. You customize every pad, track, shortcut, and timestamp cue by editing one plain-text file (`src/data/sounds.json`), and deploy directly on **GitHub + Vercel**.
+
+- **Live App:** [https://cuedock.vercel.app](https://cuedock.vercel.app)
+- **Source Code:** [https://github.com/lebbeusryansantos/cuedock](https://github.com/lebbeusryansantos/cuedock)
 
 ---
 
@@ -25,12 +28,12 @@ Pinned at the top of the screen with a frosted-glass background:
 
 | On-Screen Element | What It Does |
 | :--- | :--- |
-| **Brand badge, Title & Subtitle** (`CrowdCue` / `Live Event Soundboard & Audio Deck`) | Driven directly by `eventTitle` and `eventSubtitle` in `src/data/sounds.json`. |
+| **Brand badge, Title & Subtitle** (`CueDock` / `Live Event Soundboard & Audio Deck`) | Driven directly by `eventTitle` and `eventSubtitle` in `src/data/sounds.json`. |
 | **`Overlay + Auto-Duck` \| `Strict Cut`** *(desktop `lg+` screens)* | Switches how SFX pads interact with the Audio Queue. In **`Overlay + Auto-Duck`** (default), background audio smoothly dips to 25% while an SFX plays, then ramps back to 100%. In **`Strict Cut`**, triggering any pad immediately pauses the background audio. |
 | **`About` button** (`Info` icon) | Opens the dedicated [`/about`](/about) showcase & case-study page. |
 | **`Mixer` button** (`SlidersHorizontal` icon) | Opens the floating **Audio Mixer & Channels** popover (Channel Behavior, `SFX Volume` 0–100% default 85%, `Player Volume` 0–100% default 75%, `Placeholder Synth` switch default ON, and desktop Keyboard Shortcuts hint). |
 | **`Keep Awake` / `Awake` button** (`EyeOff` / `Eye` icon) | Uses the Screen Wake Lock API over HTTPS to stop your phone or laptop from sleeping mid-event. |
-| **Theme Toggle** (`Sun` / `Moon` icon) | Switches between **Dark Mode** (default) and **Light Mode**, saved in `localStorage` (`crowdcue:theme`). |
+| **Theme Toggle** (`Sun` / `Moon` icon) | Switches between **Dark Mode** (default) and **Light Mode**, saved in `localStorage` (`cuedock:theme`). |
 
 ---
 
@@ -107,7 +110,7 @@ Pure HTML5 `<audio>` deck built for background music, walk-in tracks, and break 
 ## 4. Complete Project Folder & File Map
 
 ```text
-crowdcue/
+cuedock/
 ├── .gitignore                        # Excludes node_modules, .next, OS junk, secrets
 ├── eslint.config.mjs                 # ESLint 9 flat config (ignores .next & next-env.d.ts)
 ├── next.config.ts                    # Next.js config (React Strict Mode)
@@ -133,12 +136,12 @@ crowdcue/
     │   ├── about/
     │   │   └── page.tsx              # LinkedIn-ready /about showcase & Open Graph metadata
     │   ├── globals.css               # Tailwind v4, iOS font stack, .ios-slider, eq/toast animations
-    │   ├── layout.tsx                # HTML shell, CrowdCue metadata, no-flash dark mode script
+    │   ├── layout.tsx                # HTML shell, CueDock metadata, no-flash dark mode script
     │   └── page.tsx                  # Static home route ("/") loading sounds.json
     ├── components/
     │   ├── AboutClientControls.tsx   # Theme toggle & Copy Page URL controls for /about
     │   ├── BottomDock.tsx            # Sticky frosted dock (Now Playing, Fade 1.5s, Stop All)
-    │   ├── Header.tsx                # Sticky header (CrowdCue, channel toggle, About, Mixer, Keep Awake, Theme)
+    │   ├── Header.tsx                # Sticky header (CueDock, channel toggle, About, Mixer, Keep Awake, Theme)
     │   ├── IntermissionPlayer.tsx    # Pure-audio Spotify-style queue player + local audio drop
     │   ├── PadIcon.tsx               # Maps 19 Lucide icons by name
     │   ├── SoundboardApp.tsx         # Main client container, filters, strict audio-only drop handler
@@ -180,7 +183,7 @@ crowdcue/
 
 | Field | Required? | Type | Default / Behavior |
 | :--- | :--- | :--- | :--- |
-| `eventTitle` | Yes | `string` | Header & browser tab title (`"CrowdCue"`) |
+| `eventTitle` | Yes | `string` | Header & browser tab title (`"CueDock"`) |
 | `eventSubtitle` | No | `string` | Header subtitle & meta description (`"Live Event Soundboard & Audio Deck"`) |
 | `categories` | No | `string[]` | Display order of category filter pills (only categories used by pads render) |
 | `sfxPads` | Yes | `SoundPadItem[]` | List of SFX pads (`1–9` hotkeys, `accentColor`, `icon`, `defaultVolume`, `fallbackPreset`, `fallbackDurationSec`) |
@@ -261,8 +264,8 @@ git push origin main
 | :--- | :--- | :--- |
 | **Pad plays a demo synth + toast instead of MP3** | Missing file or uppercase/lowercase filename mismatch on Vercel's Linux servers | Match the exact lowercase filename in `public/audio/` shown in the toast and refresh. |
 | **Tiny amber pulsing dot on an SFX pad** | That pad's `.mp3` is still downloading/decoding into RAM on slow Wi-Fi | Wait a moment for the dot to disappear; once gone, playback is instant. |
-| **"Audio files only — video files (.mp4, etc.) are not supported."** | CrowdCue is strictly audio-only for fast, reliable live playback | Convert or extract the audio track as `.mp3`, `.wav`, `.m4a`, or `.ogg`. |
-| **`Keep Awake` is grayed out on phone over local Wi-Fi** | Screen Wake Lock API requires `https://` | Use your deployed `https://...vercel.app` URL. |
+| **"Audio files only — video files (.mp4, etc.) are not supported."** | CueDock is strictly audio-only for fast, reliable live playback | Convert or extract the audio track as `.mp3`, `.wav`, `.m4a`, or `.ogg`. |
+| **`Keep Awake` is grayed out on phone over local Wi-Fi** | Screen Wake Lock API requires `https://` | Use your deployed `https://cuedock.vercel.app` URL. |
 | **Keyboard shortcuts (`1–9`, `Space`, `Shift+←/→`, `Esc`) don't fire** | Cursor is still inside `Search SFX...` | Click outside the search box and try again. |
 | **GitHub rejects push (>100 MB file)** | An oversized audio file exceeded GitHub's 100 MB hard limit | Compress to 128–192 kbps `.mp3` or host long mixes externally via direct `https://...mp3` URL. |
 

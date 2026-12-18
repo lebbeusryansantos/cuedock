@@ -3,7 +3,8 @@ import soundsConfig from "@/data/sounds.json";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: soundsConfig.eventTitle || "CrowdCue",
+  metadataBase: new URL("https://cuedock.vercel.app"),
+  title: soundsConfig.eventTitle || "CueDock",
   description:
     soundsConfig.eventSubtitle ||
     "Live Event Soundboard & Audio Deck — zero-backend soundboard and audio queue player for any live event.",
@@ -22,7 +23,7 @@ export const viewport: Viewport = {
 const THEME_INIT_SCRIPT = `
 (function () {
   try {
-    var saved = localStorage.getItem("crowdcue:theme") || localStorage.getItem("soundboard:theme");
+    var saved = localStorage.getItem("cuedock:theme") || localStorage.getItem("soundboard:theme");
     if (saved === "light") {
       document.documentElement.classList.remove("dark");
     } else {
