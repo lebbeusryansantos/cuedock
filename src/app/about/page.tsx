@@ -29,7 +29,7 @@ import {
 import soundsData from "@/data/sounds.json";
 import type { EventConfig } from "@/types/audio";
 
-const REPO_URL = "https://github.com/lebbeusryansantos/event-soundboard";
+const REPO_URL = "https://github.com/lebbeusryansantos/crowdcue";
 
 const config = soundsData as EventConfig;
 
@@ -106,7 +106,7 @@ const STACK_ITEMS = [
     name: "GitHub + Vercel",
     role: "Zero-config CI/CD",
     detail:
-      "Every push to lebbeusryansantos/event-soundboard automatically lints, builds, and deploys globally over HTTPS with zero environment variables.",
+      "Every push to lebbeusryansantos/crowdcue automatically lints, builds, and deploys globally over HTTPS with zero environment variables.",
     icon: GitBranch,
     tint: "bg-indigo-500/12 text-indigo-600 dark:text-indigo-400",
   },

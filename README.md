@@ -30,7 +30,7 @@ Pinned at the top of the screen with a frosted-glass background:
 | **`About` button** (`Info` icon) | Opens the dedicated [`/about`](/about) showcase & case-study page. |
 | **`Mixer` button** (`SlidersHorizontal` icon) | Opens the floating **Audio Mixer & Channels** popover (Channel Behavior, `SFX Volume` 0–100% default 85%, `Player Volume` 0–100% default 75%, `Placeholder Synth` switch default ON, and desktop Keyboard Shortcuts hint). |
 | **`Keep Awake` / `Awake` button** (`EyeOff` / `Eye` icon) | Uses the Screen Wake Lock API over HTTPS to stop your phone or laptop from sleeping mid-event. |
-| **Theme Toggle** (`Sun` / `Moon` icon) | Switches between **Dark Mode** (default) and **Light Mode**, saved in `localStorage` (`soundboard:theme`). |
+| **Theme Toggle** (`Sun` / `Moon` icon) | Switches between **Dark Mode** (default) and **Light Mode**, saved in `localStorage` (`crowdcue:theme`). |
 
 ---
 
@@ -107,7 +107,7 @@ Pure HTML5 `<audio>` deck built for background music, walk-in tracks, and break 
 ## 4. Complete Project Folder & File Map
 
 ```text
-Soundboard/
+crowdcue/
 ├── .gitignore                        # Excludes node_modules, .next, OS junk, secrets
 ├── eslint.config.mjs                 # ESLint 9 flat config (ignores .next & next-env.d.ts)
 ├── next.config.ts                    # Next.js config (React Strict Mode)

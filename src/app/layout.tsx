@@ -22,7 +22,7 @@ export const viewport: Viewport = {
 const THEME_INIT_SCRIPT = `
 (function () {
   try {
-    var saved = localStorage.getItem("soundboard:theme");
+    var saved = localStorage.getItem("crowdcue:theme") || localStorage.getItem("soundboard:theme");
     if (saved === "light") {
       document.documentElement.classList.remove("dark");
     } else {

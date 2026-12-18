@@ -18,6 +18,13 @@ import {
 } from "@/utils/fallbackSynth";
 
 const STORAGE_KEYS = {
+  channelMode: "crowdcue:channelMode",
+  sfxVolume: "crowdcue:sfxVolume",
+  playerVolume: "crowdcue:playerVolume",
+  fallbackSynth: "crowdcue:fallbackSynth",
+};
+
+const LEGACY_STORAGE_KEYS = {
   channelMode: "soundboard:channelMode",
   sfxVolume: "soundboard:sfxVolume",
   playerVolume: "soundboard:playerVolume",
@@ -203,21 +210,29 @@ export function useAudioEngine({
   // Restore saved preferences from localStorage
   useEffect(() => {
     try {
-      const savedMode = localStorage.getItem(STORAGE_KEYS.channelMode);
+      const savedMode =
+        localStorage.getItem(STORAGE_KEYS.channelMode) ??
+        localStorage.getItem(LEGACY_STORAGE_KEYS.channelMode);
       if (savedMode === "auto-duck" || savedMode === "strict-cut") {
         setChannelModeState(savedMode);
       }
-      const savedSfxVol = localStorage.getItem(STORAGE_KEYS.sfxVolume);
+      const savedSfxVol =
+        localStorage.getItem(STORAGE_KEYS.sfxVolume) ??
+        localStorage.getItem(LEGACY_STORAGE_KEYS.sfxVolume);
       if (savedSfxVol !== null) {
         const parsed = Number.parseFloat(savedSfxVol);
         if (Number.isFinite(parsed)) setSfxVolumeState(clamp(parsed, 0, 1));
       }
-      const savedPlayerVol = localStorage.getItem(STORAGE_KEYS.playerVolume);
+      const savedPlayerVol =
+        localStorage.getItem(STORAGE_KEYS.playerVolume) ??
+        localStorage.getItem(LEGACY_STORAGE_KEYS.playerVolume);
       if (savedPlayerVol !== null) {
         const parsed = Number.parseFloat(savedPlayerVol);
         if (Number.isFinite(parsed)) setPlayerVolumeState(clamp(parsed, 0, 1));
       }
-      const savedFallback = localStorage.getItem(STORAGE_KEYS.fallbackSynth);
+      const savedFallback =
+        localStorage.getItem(STORAGE_KEYS.fallbackSynth) ??
+        localStorage.getItem(LEGACY_STORAGE_KEYS.fallbackSynth);
       if (savedFallback === "true" || savedFallback === "false") {
         setFallbackSynthEnabledState(savedFallback === "true");
       }
