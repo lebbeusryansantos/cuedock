@@ -199,10 +199,18 @@ const TIMELINE = [
   {
     date: "Dec 18, 2026",
     title: "3-Pad Special Row (Keys 0, -, =) & Per-Pad Safety Skip",
+    badge: "1383791",
+    upcoming: false,
+    description:
+      "Expanded the Special · Risky row to 3 pads (hahaha-gago, Kill This Love Prank, Military Alarm Prank) with custom RISKY / LOUD PRANK badges, per-pad session skip memory, and smart >1.5 MB streaming playback.",
+  },
+  {
+    date: "Dec 18, 2026",
+    title: "Multi-Track Built-In Audio Queue (Main Soundtrack + Kiss the Rain)",
     badge: "Current Release",
     upcoming: false,
     description:
-      "Expanded the Special · Risky row to 3 pads (hahaha-gago, Kill This Love Prank, Military Alarm Prank) with custom RISKY / LOUD PRANK badges and upgraded session skip to a per-pad in-memory Set so skipping one clip never disables ear-prank warnings on others.",
+      "Added Kiss the Rain (Dramatic Piano) alongside the 1h 49m Main Event Soundtrack in public/audio/soundtracks/ for instant one-click or Shift+Arrow mood switching with Media Session Lock Screen metadata sync.",
   },
   {
     date: "Next Milestone",
@@ -351,7 +359,7 @@ export default function AboutPage() {
                 {sfxCount} + {trackCount}
               </div>
               <div className="mt-0.5 text-[12px] font-medium text-zinc-500 dark:text-zinc-400">
-                SFX Pads + Live Soundtrack
+                SFX Pads + Built-In Soundtracks
               </div>
             </div>
           </div>

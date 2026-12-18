@@ -65,7 +65,7 @@ Pure HTML5 `<audio>` deck built for background music, walk-in tracks, and break 
   - **`Loop`** (`Loop current track`, default OFF).
   - **`Queue`** (`Loop entire queue`, default ON).
   - **`Auto`** (`Auto-Next`, default ON).
-- **Compact `Queue / Up Next` List:** Lists the default **`Main Soundtrack`** slot plus every user-added local audio track (badged **`Local`**). Click any row to play immediately, or click **`×`** on any local track to remove it and revoke its browser object URL.
+- **Compact `Queue / Up Next` List:** Lists both built-in soundtracks (**`Main Event Soundtrack`** and **`Kiss the Rain (Dramatic Piano)`**) plus every user-added local audio track (badged **`Local`**). Click any row to switch immediately, or click **`×`** on any temporary local track to remove it and revoke its browser object URL.
 - **Optional `Spotify Quick Launch` Row:** Rendered below the queue **only when `spotifyPlaylists` in `src/data/sounds.json` has entries** (hidden when empty), opening external playlists safely with `target="_blank" rel="noopener noreferrer"` and reminding you that external tabs play outside in-app `Auto-Duck` / `Stop All`.
 
 ---
@@ -150,8 +150,9 @@ cuedock/
 │       │       ├── hahaha-gago.mp3
 │       │       ├── kill-this-love-prank.mp3
 │       │       └── military-alarm-prank.mp3
-│       └── soundtracks/              # Long-form background audio (preload="metadata")
-│           └── main-soundtrack.mp3   # 57 MB continuous soundtrack (1h 49m)
+│       └── soundtracks/              # Built-in Audio Queue tracks (preload="metadata")
+│           ├── main-soundtrack.mp3   # 57 MB continuous soundtrack (1h 49m)
+│           └── kiss-the-rain-sad-prank.mp3  # 5.81 MB dramatic piano (4m 13s)
 └── src/
     ├── app/
     │   ├── about/
@@ -234,7 +235,7 @@ npm run build
 ```
 
 ### Tutorial 2: Audio File Checklist (`public/audio/`)
-All 12 SFX `.mp3` files (`9` core pads + `3` Special risky pads under `public/audio/sfx/special/`) and the 57 MB continuous main soundtrack (`public/audio/soundtracks/`) are already included:
+All 12 SFX `.mp3` files (`9` core pads + `3` Special risky pads under `public/audio/sfx/special/`) and **2 built-in soundtrack tracks** (`public/audio/soundtracks/`) are already included:
 
 | # | Group / Role | Pad / Track Name | Exact Path in `public/audio/` |
 | :-: | :--- | :--- | :--- |
@@ -251,6 +252,7 @@ All 12 SFX `.mp3` files (`9` core pads + `3` Special risky pads under `public/au
 | 11 | Special · Loud Prank (`-`) | Kill This Love Prank | `public/audio/sfx/special/kill-this-love-prank.mp3` |
 | 12 | Special · Loud Prank (`=`) | Military Alarm Prank | `public/audio/sfx/special/military-alarm-prank.mp3` |
 | 13 | Audio Queue (`1h 49m` · 57 MB) | Main Event Soundtrack | `public/audio/soundtracks/main-soundtrack.mp3` |
+| 14 | Audio Queue (`4m 13s` · 5.81 MB) | Kiss the Rain (Dramatic Piano) | `public/audio/soundtracks/kiss-the-rain-sad-prank.mp3` |
 
 ### Tutorial 3: Add Named Timestamp Cues to `Main Event Soundtrack`
 Add clickable jump cues to `main-soundtrack` inside `src/data/sounds.json` (convert `minutes:seconds` to total seconds, e.g., `1:15` = `75`):

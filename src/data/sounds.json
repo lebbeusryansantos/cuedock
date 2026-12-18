@@ -190,6 +190,16 @@
       "defaultVolume": 0.85,
       "durationHintSec": 6556,
       "cues": []
+    },
+    {
+      "id": "kiss-the-rain",
+      "title": "Kiss the Rain (Dramatic Piano)",
+      "artist": "Prayer, heartfelt sharing & sad troll moments",
+      "category": "General",
+      "src": "/audio/soundtracks/kiss-the-rain-sad-prank.mp3",
+      "defaultVolume": 0.85,
+      "durationHintSec": 253,
+      "cues": []
     }
   ],
   "spotifyPlaylists": []
