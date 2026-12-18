@@ -184,9 +184,9 @@ export function IntermissionPlayer({
       </div>
 
       {/* Now Playing Audio Stage */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-zinc-900 via-slate-900 to-zinc-950 px-5 py-6 text-center">
-        {/* Live Status Pills */}
-        <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
+      <div className="flex min-h-[192px] flex-col items-center justify-start gap-3 overflow-hidden bg-gradient-to-br from-zinc-900 via-slate-900 to-zinc-950 px-4 pt-3 pb-4 text-center">
+        {/* Dedicated Status Badge Row (in normal flex flow, never overlaps icon) */}
+        <div className="flex min-h-[26px] w-full flex-wrap items-center justify-center gap-1.5">
           {currentTrack?.isLocalTemporary && (
             <span className="rounded-full bg-amber-500/90 px-2.5 py-0.5 text-[10.5px] font-semibold text-zinc-950 shadow-xs">
               Local · Resets on refresh
@@ -205,8 +205,8 @@ export function IntermissionPlayer({
         </div>
 
         {playerError ? (
-          <div className="flex flex-col items-center justify-center py-2">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-400 ring-1 ring-amber-400/25">
+          <div className="flex w-full flex-1 flex-col items-center justify-center pb-1">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-400 ring-1 ring-amber-400/25">
               <AlertCircle className="h-5 w-5" />
             </div>
             <p className="mt-2.5 text-[13.5px] font-semibold text-white">
@@ -225,10 +225,10 @@ export function IntermissionPlayer({
             </button>
           </div>
         ) : (
-          <div className="flex flex-col items-center justify-center pt-1">
+          <div className="flex w-full flex-1 flex-col items-center justify-center pb-1">
             <div
               className={[
-                "flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-500/25 via-indigo-500/25 to-rose-500/20 ring-1 ring-white/15 backdrop-blur-xl transition-transform duration-500",
+                "flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-500/25 via-indigo-500/25 to-rose-500/20 ring-1 ring-white/15 backdrop-blur-xl transition-transform duration-500",
                 isPlaying ? "scale-105" : "scale-100",
               ].join(" ")}
             >

@@ -94,6 +94,15 @@ function buildInitialPadStatus(
   return map;
 }
 
+function resolveMediaUrl(src: string): string {
+  if (typeof window === "undefined") return src;
+  try {
+    return new URL(src, window.location.href).href;
+  } catch {
+    return src;
+  }
+}
+
 interface UseAudioEngineParams {
   sfxPads: SoundPadItem[];
   visibleSfxPads: SoundPadItem[];
@@ -171,8 +180,9 @@ export function useAudioEngine({
   const fadeMultiplierRef = useRef<number>(1);
   const fadeRafRef = useRef<number | null>(null);
 
-  // Shuffle back-history stack & throttled Media Session position timer
+  // Shuffle back-history stack, last loaded media src, & throttled Media Session position timer
   const playHistoryRef = useRef<number[]>([]);
+  const loadedTrackSrcRef = useRef<string | null>(null);
   const lastPositionSyncMsRef = useRef<number>(0);
 
   const channelModeRef = useRef(channelMode);
@@ -291,11 +301,21 @@ export function useAudioEngine({
     }
   }, []);
 
-  const applyPlayerVolume = useCallback(() => {
+  const hasActiveSfx = useCallback(() => {
+    return Boolean(
+      activeBufferSourceRef.current ||
+        activeAudioElRef.current ||
+        activeFallbackRef.current
+    );
+  }, []);
+
+  const applyPlayerVolume = useCallback((overrideTrack?: IntermissionTrack) => {
     const mediaEl = mediaRef.current;
     if (!mediaEl) return;
     const track =
-      tracksRef.current[currentTrackIndexRef.current] ?? tracksRef.current[0];
+      overrideTrack ??
+      tracksRef.current[currentTrackIndexRef.current] ??
+      tracksRef.current[0];
     const itemGain = track?.defaultVolume ?? 1;
     const effective = clamp(
       playerVolumeRef.current *
@@ -305,6 +325,7 @@ export function useAudioEngine({
       0,
       1
     );
+    mediaEl.muted = false;
     mediaEl.volume = effective;
   }, []);
 
@@ -901,11 +922,42 @@ export function useAudioEngine({
     unlockWebAudio();
     cancelFadeAnimation();
     setPlayerError(null);
+
+    // If no SFX is actively playing, ensure we never stay stuck ducked or muted
+    if (!hasActiveSfx() && duckRafRef.current === null) {
+      duckMultiplierRef.current = 1;
+      setIsPlayerDucked(false);
+    }
+
+    // Verify the <audio> element's resolved source actually matches the active track
+    const expectedUrl = resolveMediaUrl(track.src);
+    const currentLoadedUrl = mediaEl.currentSrc || mediaEl.src || "";
+    const needsReload =
+      loadedTrackSrcRef.current !== track.src ||
+      currentLoadedUrl !== expectedUrl ||
+      Boolean(mediaEl.error);
+
+    if (needsReload) {
+      try {
+        mediaEl.pause();
+      } catch {
+        // Ignore
+      }
+      mediaEl.src = track.src;
+      loadedTrackSrcRef.current = track.src;
+      mediaEl.currentTime = 0;
+      mediaEl.load();
+    }
+
+    mediaEl.muted = false;
     mediaEl.loop = loopTrackRef.current;
-    applyPlayerVolume();
+    applyPlayerVolume(track);
 
     try {
       await mediaEl.play();
+      // Re-apply volume after play resolves to guarantee non-zero gain
+      mediaEl.muted = false;
+      applyPlayerVolume(track);
       setIsPlayerPlaying(true);
       setMediaSessionState("playing");
       syncMediaSessionPosition(true);
@@ -925,7 +977,12 @@ export function useAudioEngine({
         tone: "warning",
       });
     }
-  }, [applyPlayerVolume, cancelFadeAnimation, syncMediaSessionPosition]);
+  }, [
+    applyPlayerVolume,
+    cancelFadeAnimation,
+    hasActiveSfx,
+    syncMediaSessionPosition,
+  ]);
 
   const pauseIntermission = useCallback(() => {
     cancelFadeAnimation();
@@ -1159,20 +1216,110 @@ export function useAudioEngine({
     mediaEl.loop = loopTrack;
   }, [loopTrack, currentTrack]);
 
+  // Clean teardown before removing a track from the queue (runs BEFORE revoking blob URL)
+  const handleTrackRemoved = useCallback(
+    (removedIndex: number, fallbackTrack: IntermissionTrack | null) => {
+      cancelFadeAnimation();
+
+      // Remove stale shuffle history entries and shift indices above removedIndex
+      playHistoryRef.current = playHistoryRef.current
+        .filter((i) => i !== removedIndex)
+        .map((i) => (i > removedIndex ? i - 1 : i));
+
+      const activeIdx = currentTrackIndexRef.current;
+
+      // If an earlier track was deleted, simply shift active index down without interrupting audio
+      if (removedIndex < activeIdx) {
+        const shifted = Math.max(0, activeIdx - 1);
+        currentTrackIndexRef.current = shifted;
+        setCurrentTrackIndex(shifted);
+        return;
+      }
+
+      // If a later (inactive) track was deleted, nothing to tear down
+      if (removedIndex > activeIdx) {
+        return;
+      }
+
+      // The currently active track is being removed -> cleanly switch <audio> BEFORE blob revoke
+      const mediaEl = mediaRef.current;
+      pendingAutoPlayRef.current = false;
+      pendingSeekRef.current = null;
+
+      // Only keep ducking if an SFX is genuinely still playing; otherwise restore full gain
+      if (!hasActiveSfx()) {
+        cancelDuckAnimation();
+        duckMultiplierRef.current = 1;
+        setIsPlayerDucked(false);
+      }
+
+      if (mediaEl) {
+        try {
+          mediaEl.pause();
+          mediaEl.currentTime = 0;
+        } catch {
+          // Ignore
+        }
+
+        if (fallbackTrack) {
+          mediaEl.src = fallbackTrack.src;
+          loadedTrackSrcRef.current = fallbackTrack.src;
+          mediaEl.muted = false;
+          mediaEl.loop = loopTrackRef.current;
+          applyPlayerVolume(fallbackTrack);
+          mediaEl.load();
+        } else {
+          mediaEl.removeAttribute("src");
+          loadedTrackSrcRef.current = null;
+          mediaEl.load();
+        }
+      }
+
+      currentTrackIndexRef.current = 0;
+      setCurrentTrackIndex(0);
+      setIsPlayerPlaying(false);
+      setMediaSessionState("none");
+      setPlayerError(null);
+      setPlayerCurrentTime(0);
+      setPlayerDuration(fallbackTrack?.durationHintSec ?? 0);
+    },
+    [applyPlayerVolume, cancelDuckAnimation, cancelFadeAnimation, hasActiveSfx]
+  );
+
   // Sync audio element when track changes
   useEffect(() => {
     const mediaEl = mediaRef.current;
     if (!mediaEl || !currentTrack) return;
 
+    const expectedUrl = resolveMediaUrl(currentTrack.src);
+    const currentUrl = mediaEl.currentSrc || mediaEl.src || "";
+    const srcChanged =
+      loadedTrackSrcRef.current !== currentTrack.src ||
+      currentUrl !== expectedUrl;
+
     setPlayerError(null);
-    setPlayerCurrentTime(0);
-    setPlayerDuration(currentTrack.durationHintSec ?? 0);
     mediaEl.loop = loopTrackRef.current;
-    applyPlayerVolume();
+    mediaEl.muted = false;
+
+    if (srcChanged) {
+      try {
+        if (!mediaEl.paused) mediaEl.pause();
+      } catch {
+        // Ignore
+      }
+      mediaEl.src = currentTrack.src;
+      loadedTrackSrcRef.current = currentTrack.src;
+      mediaEl.currentTime = 0;
+      setPlayerCurrentTime(0);
+      setPlayerDuration(currentTrack.durationHintSec ?? 0);
+      applyPlayerVolume(currentTrack);
+      mediaEl.load();
+    } else {
+      applyPlayerVolume(currentTrack);
+    }
 
     if (pendingAutoPlayRef.current) {
       pendingAutoPlayRef.current = false;
-      mediaEl.load();
       void playIntermission();
     }
   }, [currentTrack, applyPlayerVolume, playIntermission]);
@@ -1529,6 +1676,7 @@ export function useAudioEngine({
     currentTrack,
     currentTrackIndex,
     selectTrack,
+    handleTrackRemoved,
     previousTrack,
     nextTrack,
     isPlayerPlaying,

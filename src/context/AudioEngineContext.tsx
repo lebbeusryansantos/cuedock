@@ -183,14 +183,29 @@ export function AudioEngineProvider({
     [audio, config.intermissionTracks.length, localTracks.length, pushToast]
   );
 
-  const handleRemoveLocalTrack = useCallback((trackId: string) => {
-    const url = objectUrlsRef.current.get(trackId);
-    if (url) {
-      URL.revokeObjectURL(url);
-      objectUrlsRef.current.delete(trackId);
-    }
-    setLocalTracks((prev) => prev.filter((t) => t.id !== trackId));
-  }, []);
+  const handleRemoveLocalTrack = useCallback(
+    (trackId: string) => {
+      const removedIndex = allTracks.findIndex((t) => t.id === trackId);
+      const remaining = allTracks.filter((t) => t.id !== trackId);
+      const fallbackTrack = remaining[0] ?? null;
+
+      // 1. Pause, switch <audio>.src to fallback, restore volume, and call load() FIRST
+      if (removedIndex !== -1) {
+        audio.handleTrackRemoved(removedIndex, fallbackTrack);
+      }
+
+      // 2. Remove from state
+      setLocalTracks((prev) => prev.filter((t) => t.id !== trackId));
+
+      // 3. Only revoke the removed blob: URL AFTER <audio> is completely detached from it
+      const url = objectUrlsRef.current.get(trackId);
+      if (url) {
+        URL.revokeObjectURL(url);
+        objectUrlsRef.current.delete(trackId);
+      }
+    },
+    [allTracks, audio]
+  );
 
   const contextValue = useMemo<AudioEngineContextValue>(
     () => ({
