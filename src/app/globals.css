@@ -16,52 +16,151 @@
   }
 
   body {
-    @apply bg-zinc-50 text-zinc-900 antialiased selection:bg-sky-500/20 dark:bg-zinc-950 dark:text-zinc-50;
+    @apply bg-[#f2f3f7] text-zinc-900 antialiased selection:bg-sky-500/20 dark:bg-[#07080c] dark:text-zinc-50;
   }
 }
 
-/* Refined iOS-style range slider */
+/* ==========================================================================
+   Studio Console Chassis (Apple Silver Studio in Light · Obsidian in Dark)
+   ========================================================================== */
+.console-chassis {
+  background-color: #f2f3f7;
+  background-image:
+    radial-gradient(circle at 50% -10%, rgba(255, 255, 255, 0.9), transparent 60%),
+    radial-gradient(rgba(15, 23, 42, 0.045) 1px, transparent 1px);
+  background-size: 100% 100%, 20px 20px;
+}
+
+.dark .console-chassis {
+  background-color: #07080c;
+  background-image:
+    radial-gradient(circle at 50% -10%, rgba(255, 255, 255, 0.035), transparent 55%),
+    radial-gradient(rgba(255, 255, 255, 0.042) 1px, transparent 1px);
+  background-size: 100% 100%, 20px 20px;
+}
+
+/* Tactile backlit silicone Launchpad cap */
+.pad-cap {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.04),
+    0 2px 6px rgba(15, 23, 42, 0.06),
+    0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.dark .pad-cap {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.55),
+    0 6px 16px rgba(0, 0, 0, 0.45),
+    0 1px 2px rgba(0, 0, 0, 0.55);
+}
+
+/* Subtle diagonal hazard accent strip for Special · Risky pads */
+.hazard-stripe {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(245, 158, 11, 0.75) 0px,
+    rgba(245, 158, 11, 0.75) 5px,
+    rgba(244, 63, 94, 0.75) 5px,
+    rgba(244, 63, 94, 0.75) 10px
+  );
+}
+
+/* Tactile recessed hardware keycap */
+.hardware-keycap {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 1.5px 0 rgba(15, 23, 42, 0.12);
+}
+
+.dark .hardware-keycap {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 2px 0 rgba(0, 0, 0, 0.65);
+}
+
+/* ==========================================================================
+   Tactile iOS Control Center / DJ Fader Track
+   ========================================================================== */
 .ios-slider {
+  --slider-pct: 0%;
+  --slider-color: #0ea5e9;
   -webkit-appearance: none;
   appearance: none;
-  height: 6px;
+  height: 8px;
   border-radius: 9999px;
-  background: rgba(113, 113, 122, 0.25);
+  background-color: rgba(113, 113, 122, 0.22);
+  background-image: linear-gradient(
+    to right,
+    var(--slider-color) 0%,
+    var(--slider-color) var(--slider-pct),
+    transparent var(--slider-pct)
+  );
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.14);
   outline: none;
   cursor: pointer;
+  touch-action: pan-y;
 }
 
 .dark .ios-slider {
-  background: rgba(161, 161, 170, 0.24);
+  background-color: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55);
 }
 
 .ios-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   border-radius: 9999px;
-  background: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.12);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.24);
-  transition: transform 120ms ease;
+  background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.28),
+    0 0 0 2px rgba(255, 255, 255, 0.35);
+  transition: transform 120ms ease, box-shadow 120ms ease;
 }
 
-.ios-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.12);
+.dark .ios-slider::-webkit-slider-thumb {
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.65),
+    0 0 10px color-mix(in srgb, var(--slider-color) 45%, transparent);
+}
+
+.ios-slider::-webkit-slider-thumb:hover,
+.ios-slider:active::-webkit-slider-thumb {
+  transform: scale(1.14);
 }
 
 .ios-slider::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   border-radius: 9999px;
-  background: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.12);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.24);
+  background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
   transition: transform 120ms ease;
 }
 
-/* Live equalizer bar animation */
+/* ==========================================================================
+   Jog Wheel Platter Spin & Multi-Band LED VU Spectrum Animations
+   ========================================================================== */
+@keyframes jogSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-jog-spin {
+  animation: jogSpin 14s linear infinite;
+}
+
+/* Pad micro-equalizer bars */
 @keyframes eqBounce1 {
   0%,
   100% {
@@ -104,6 +203,76 @@
   animation: eqBounce3 0.62s ease-in-out infinite;
 }
 
+/* Multi-band LED VU spectrum keyframes (pure CSS, never touches <audio>) */
+@keyframes vuBandA {
+  0%,
+  100% {
+    transform: scaleY(0.28);
+  }
+  45% {
+    transform: scaleY(0.95);
+  }
+  75% {
+    transform: scaleY(0.5);
+  }
+}
+
+@keyframes vuBandB {
+  0%,
+  100% {
+    transform: scaleY(0.75);
+  }
+  35% {
+    transform: scaleY(0.32);
+  }
+  70% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes vuBandC {
+  0%,
+  100% {
+    transform: scaleY(0.45);
+  }
+  50% {
+    transform: scaleY(0.92);
+  }
+  80% {
+    transform: scaleY(0.25);
+  }
+}
+
+@keyframes vuBandD {
+  0%,
+  100% {
+    transform: scaleY(0.88);
+  }
+  40% {
+    transform: scaleY(0.38);
+  }
+  65% {
+    transform: scaleY(0.76);
+  }
+}
+
+.animate-vu-a {
+  animation: vuBandA 0.72s ease-in-out infinite;
+}
+
+.animate-vu-b {
+  animation: vuBandB 0.61s ease-in-out infinite;
+}
+
+.animate-vu-c {
+  animation: vuBandC 0.84s ease-in-out infinite;
+}
+
+.animate-vu-d {
+  animation: vuBandD 0.67s ease-in-out infinite;
+}
+
+/* Toast & Floating Sheet entrances */
 @keyframes toastIn {
   from {
     opacity: 0;
@@ -117,4 +286,32 @@
 
 .animate-toast-in {
   animation: toastIn 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes sheetUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-sheet-up {
+  animation: sheetUp 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes backdropFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-backdrop-fade {
+  animation: backdropFade 180ms ease-out both;
 }

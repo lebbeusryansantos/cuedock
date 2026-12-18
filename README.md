@@ -28,7 +28,7 @@ Pinned at the top of the screen with a frosted-glass background:
 
 | On-Screen Element | What It Does |
 | :--- | :--- |
-| **Brand badge, Title & Subtitle** (`CueDock` / `Live Event Soundboard & Audio Deck`) | Driven directly by `eventTitle` and `eventSubtitle` in `src/data/sounds.json`. |
+| **Brand badge, Title, Subtitle & Console Status LED** (`CueDock` / `ON AIR` · `DUCKED` · `STANDBY`) | Title and subtitle are driven by `src/data/sounds.json`; the live hardware LED pill glows emerald (`ON AIR`) when audio plays, cyan (`DUCKED`) while auto-ducking, or muted (`STANDBY`) when idle. |
 | **`Overlay + Auto-Duck` \| `Strict Cut`** *(desktop `lg+` screens)* | Switches how SFX pads interact with the Audio Queue. In **`Overlay + Auto-Duck`** (default), background audio smoothly dips to 25% while an SFX plays, then ramps back to 100%. In **`Strict Cut`**, triggering any pad immediately pauses the background audio. |
 | **`About` button** (`Info` icon) | Opens the dedicated [`/about`](/about) showcase & case-study page. |
 | **`Mixer` button** (`SlidersHorizontal` icon) | Opens the floating **Audio Mixer & Channels** popover (Channel Behavior, `SFX Volume` 0–100% default 85%, `Player Volume` 0–100% default 75%, **`Safe Mode (Hide Risky)`** switch default OFF, `Placeholder Synth` switch default ON, and desktop Keyboard Shortcuts hint). |
@@ -57,7 +57,7 @@ Pure HTML5 `<audio>` deck built for background music, walk-in tracks, and break 
 
 - **Header:** **`Audio Queue`** title + **`+ Add Local File`** button (supports selecting **multiple** `.mp3`, `.wav`, `.m4a`, or `.ogg` audio files at once).
 - **Drag-and-Drop Zone:** Drop one or more audio files straight onto the card to queue them in temporary browser memory (`URL.createObjectURL`). Video files (`.mp4`, `.mov`, `.mkv`, `.webm`, etc.) are strictly rejected with a clean warning toast: `"Audio files only — video files (.mp4, etc.) are not supported."`
-- **Now Playing Stage:** Displays current track title (`Main Event Soundtrack`), subtitle (`Continuous Background Audio · 1h 49m`), 5 animated equalizer bars while playing, live status pills (`Local · Resets on refresh`, `Auto-Ducked 25%`, `Fading Out…`), and streams lazily via `preload="metadata"` so the 57 MB soundtrack never downloads on initial page load until Play is pressed.
+- **Now Playing Stage (Live DJ Deck):** Features a translucent rotating vinyl jog-wheel platter (spins while playing, pauses smoothly in place, glows cyan when auto-ducked), an 11-band CSS LED VU spectrum strip, live status pills (`Local · Resets on refresh`, `Auto-Ducked 25%`, `Fading Out…`) in a dedicated row above the platter, and streams lazily via `preload="metadata"` so the 57 MB soundtrack never downloads until Play is pressed.
 - **Interactive Scrub Bar & Optional Cue Chips:** Elapsed time, total duration + percentage, remaining time, plus amber scrub ticks and clickable named timestamp cue chips whenever a track defines `cues` in `sounds.json`.
 - **Transport Row:** `-10s` (`RotateCcw`), **`Previous Track`** (`SkipBack` — smart Spotify behavior: restarts at `0:00` if past 3 seconds, otherwise skips to the previous track), **Play / Pause**, **`Next Track`** (`SkipForward`), and `+10s` (`RotateCw`).
 - **Playback Modes Row:**
@@ -72,7 +72,7 @@ Pure HTML5 `<audio>` deck built for background music, walk-in tracks, and break 
 
 ### Sticky Bottom Dock & Mobile Layout
 - **Sticky Bottom Dock:** Always-visible frosted bar with mini Now Playing status (active SFX + `BG:` track + `Ducked 25%` / `Fading…` pills), quick Play/Pause (`Space`), **`Stop SFX`** (`Backspace` — highlights in amber while an SFX is playing and silences only the SFX channel while leaving background music running), **`Fade 1.5s`**, and the thumb-friendly red **`Stop All`** panic button (`Esc`).
-- **Mobile Layout (`< 1024px`):** Two-tab switcher (**`Soundboard`** \| **`Audio Queue`**) keeps the audio element mounted in the DOM via CSS hiding so music never stops when switching tabs.
+- **Phone & iPad Responsive Console (`< 1024px`):** Keeps the Soundboard pads front-and-center at all times (symmetrical 3-column rows on iPad `640px+`, and flush `2 + 1` full-width horizontal Bento rows on narrow phones so no orphan gap appears). A floating bottom-right **Quick-Deck pill** right above the Bottom Dock opens a frosted-glass **Audio Queue Sheet** over the soundboard (dismiss via backdrop tap, drag handle, `×`, or `Esc`) without interrupting audio. On iPad Landscape & Desktop (`1024px+`), both panes display side by side.
 
 ---
 

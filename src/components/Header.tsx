@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import {
   Eye,
@@ -38,6 +38,8 @@ interface HeaderProps {
   onToggleWakeLock: () => void;
   isDark: boolean;
   onToggleTheme: () => void;
+  isOnAir: boolean;
+  isDucked: boolean;
 }
 
 export function Header({
@@ -59,6 +61,8 @@ export function Header({
   onToggleWakeLock,
   isDark,
   onToggleTheme,
+  isOnAir,
+  isDucked,
 }: HeaderProps) {
   const [controlsOpen, setControlsOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement | null>(null);
@@ -82,17 +86,52 @@ export function Header({
   }, [controlsOpen]);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-zinc-200/75 dark:border-zinc-800/80 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-xl">
+    <header className="sticky top-0 z-30 border-b border-zinc-200/80 dark:border-white/[0.07] bg-white/80 dark:bg-[#0b0d14]/82 backdrop-blur-2xl">
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:h-16 sm:px-5">
-        {/* Brand / Event Title */}
+        {/* Brand / Event Title + Console Status LED */}
         <div className="flex min-w-0 items-center gap-2.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-rose-500 to-amber-500 text-white shadow-sm">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-rose-500 via-orange-500 to-amber-500 text-white shadow-[0_2px_10px_rgba(244,63,94,0.32)] ring-1 ring-white/25">
             <Radio className="h-[18px] w-[18px]" strokeWidth={2.2} />
           </div>
           <div className="min-w-0">
-            <h1 className="truncate text-[15px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-[16px]">
-              {eventTitle}
-            </h1>
+            <div className="flex items-center gap-2">
+              <h1 className="truncate text-[15px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-[16px]">
+                {eventTitle}
+              </h1>
+              {/* Live Console Status LED Pill */}
+              <span
+                title={
+                  isDucked
+                    ? "Background audio is auto-ducked to 25% for active SFX"
+                    : isOnAir
+                      ? "Audio output active"
+                      : "Console ready on standby"
+                }
+                className={[
+                  "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-wider transition-all",
+                  isDucked
+                    ? "border-cyan-500/45 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 shadow-[0_0_12px_rgba(6,182,212,0.22)]"
+                    : isOnAir
+                      ? "border-emerald-500/45 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.22)]"
+                      : "border-zinc-300/80 dark:border-white/10 bg-zinc-100/90 dark:bg-white/[0.05] text-zinc-500 dark:text-zinc-400",
+                ].join(" ")}
+              >
+                <span
+                  aria-hidden="true"
+                  className={[
+                    "h-1.5 w-1.5 rounded-full",
+                    isDucked
+                      ? "bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.9)] animate-pulse"
+                      : isOnAir
+                        ? "bg-emerald-500 dark:bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)] animate-pulse"
+                        : "bg-zinc-400 dark:bg-zinc-600",
+                  ].join(" ")}
+                />
+                <span>
+                  {isDucked ? "DUCKED" : isOnAir ? "ON AIR" : "STANDBY"}
+                </span>
+              </span>
+            </div>
             {eventSubtitle && (
               <p className="hidden truncate text-[11.5px] text-zinc-500 dark:text-zinc-400 sm:block">
                 {eventSubtitle}
@@ -105,7 +144,7 @@ export function Header({
         <div
           role="group"
           aria-label="Audio channel mixing mode"
-          className="hidden items-center rounded-xl bg-zinc-200/70 dark:bg-zinc-900 p-1 lg:flex border border-zinc-200/80 dark:border-zinc-800"
+          className="hidden items-center rounded-xl border border-zinc-200/90 dark:border-white/[0.08] bg-zinc-200/65 dark:bg-[#11141d] p-1 lg:flex shadow-inner"
         >
           <button
             type="button"
@@ -113,7 +152,7 @@ export function Header({
             className={[
               "rounded-lg px-3 py-1.5 text-[12px] font-medium transition-all",
               channelMode === "auto-duck"
-                ? "bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white shadow-xs"
+                ? "bg-white dark:bg-[#1d2230] text-zinc-900 dark:text-white shadow-xs ring-1 ring-black/5 dark:ring-white/10"
                 : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200",
             ].join(" ")}
           >
@@ -125,7 +164,7 @@ export function Header({
             className={[
               "rounded-lg px-3 py-1.5 text-[12px] font-medium transition-all",
               channelMode === "strict-cut"
-                ? "bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white shadow-xs"
+                ? "bg-white dark:bg-[#1d2230] text-zinc-900 dark:text-white shadow-xs ring-1 ring-black/5 dark:ring-white/10"
                 : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200",
             ].join(" ")}
           >
@@ -285,6 +324,12 @@ export function Header({
                       onSfxVolumeChange(Number.parseFloat(e.target.value))
                     }
                     aria-label="SFX master volume"
+                    style={
+                      {
+                        "--slider-pct": `${Math.round(sfxVolume * 100)}%`,
+                        "--slider-color": "#f59e0b",
+                      } as CSSProperties
+                    }
                     className="ios-slider w-full"
                   />
                 </div>
@@ -309,6 +354,12 @@ export function Header({
                       onPlayerVolumeChange(Number.parseFloat(e.target.value))
                     }
                     aria-label="Intermission player volume"
+                    style={
+                      {
+                        "--slider-pct": `${Math.round(playerVolume * 100)}%`,
+                        "--slider-color": "#0ea5e9",
+                      } as CSSProperties
+                    }
                     className="ios-slider w-full"
                   />
                 </div>
@@ -402,6 +453,12 @@ export function Header({
                       Shift+←/→
                     </kbd>{" "}
                     Prev/Next
+                  </span>
+                  <span>
+                    <kbd className="rounded bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 font-mono text-[10px]">
+                      Backspace
+                    </kbd>{" "}
+                    Stop SFX
                   </span>
                   <span>
                     <kbd className="rounded bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 font-mono text-[10px]">

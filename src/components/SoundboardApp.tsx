@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Disc3, Grid2x2, Search, X } from "lucide-react";
+import { ChevronUp, Disc3, Search, X } from "lucide-react";
 import { BottomDock } from "@/components/BottomDock";
 import { Header } from "@/components/Header";
 import { IntermissionPlayer } from "@/components/IntermissionPlayer";
@@ -18,18 +18,18 @@ interface SoundboardAppProps {
 function getGroupDotClass(category: string): string {
   const lower = category.toLowerCase();
   if (lower.includes("comedy") || lower.includes("reaction")) {
-    return "bg-amber-500 dark:bg-amber-400";
+    return "bg-amber-500 dark:bg-amber-400 shadow-[0_0_8px_rgba(245,158,11,0.65)]";
   }
   if (lower.includes("crowd") || lower.includes("hype")) {
-    return "bg-emerald-500 dark:bg-emerald-400";
+    return "bg-emerald-500 dark:bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.65)]";
   }
   if (lower.includes("game") || lower.includes("suspense")) {
-    return "bg-indigo-500 dark:bg-indigo-400";
+    return "bg-indigo-500 dark:bg-indigo-400 shadow-[0_0_8px_rgba(99,102,241,0.65)]";
   }
   if (lower.includes("special")) {
-    return "bg-rose-500 dark:bg-rose-400";
+    return "bg-rose-500 dark:bg-rose-400 shadow-[0_0_8px_rgba(244,63,94,0.65)]";
   }
-  return "bg-sky-500 dark:bg-sky-400";
+  return "bg-sky-500 dark:bg-sky-400 shadow-[0_0_8px_rgba(14,165,233,0.65)]";
 }
 
 function formatHotkeyRange(pads: SoundPadItem[]): string | null {
@@ -66,10 +66,8 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
   // Theme state (defaults to dark for dim venues, synced with localStorage)
   const [isDark, setIsDark] = useState(true);
 
-  // Mobile tab view switch ("soundboard" | "player")
-  const [mobileTab, setMobileTab] = useState<"soundboard" | "player">(
-    "soundboard"
-  );
+  // Floating Audio Queue Sheet for iPad Portrait & Phones (< 1024px)
+  const [deckSheetOpen, setDeckSheetOpen] = useState(false);
 
   // Soundboard category & search filters
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
@@ -80,6 +78,20 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
     const currentlyDark = document.documentElement.classList.contains("dark");
     setIsDark(currentlyDark);
   }, []);
+
+  // Dismiss the floating iPad/mobile Quick-Deck sheet cleanly on Esc (before global Stop All)
+  useEffect(() => {
+    if (!deckSheetOpen) return;
+    const handleSheetEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        setDeckSheetOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleSheetEsc, true);
+    return () => window.removeEventListener("keydown", handleSheetEsc, true);
+  }, [deckSheetOpen]);
 
   const toggleTheme = useCallback(() => {
     setIsDark((prev) => {
@@ -193,8 +205,55 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
     return { coreGroups: core, specialPads: special };
   }, [availablePads, categories, showGroupedView]);
 
+  const isOnAir = audio.isPlayerPlaying || Boolean(audio.activeSfx);
+  const isDuckedLive = audio.isPlayerPlaying && audio.isPlayerDucked;
+
+  const intermissionProps = {
+    tracks: allTracks,
+    currentTrack: audio.currentTrack,
+    currentTrackIndex: audio.currentTrackIndex,
+    onSelectTrack: audio.selectTrack,
+    onPreviousTrack: audio.previousTrack,
+    onNextTrack: audio.nextTrack,
+    isPlaying: audio.isPlayerPlaying,
+    isDucked: audio.isPlayerDucked,
+    isFadingOut: audio.isFadingOut,
+    currentTime: audio.playerCurrentTime,
+    duration: audio.playerDuration,
+    playerError: audio.playerError,
+    onTogglePlay: audio.togglePlayIntermission,
+    onSeek: audio.seekIntermission,
+    onSkipBy: audio.skipIntermissionBy,
+    shuffle: audio.shuffle,
+    onToggleShuffle: () => audio.setShuffle((v) => !v),
+    loopTrack: audio.loopTrack,
+    onToggleLoopTrack: () => audio.setLoopTrack((v) => !v),
+    loopPlaylist: audio.loopPlaylist,
+    onToggleLoopPlaylist: () => audio.setLoopPlaylist((v) => !v),
+    autoNext: audio.autoNext,
+    onToggleAutoNext: () => audio.setAutoNext((v) => !v),
+    onAddLocalFiles: handleAddLocalFiles,
+    onRemoveLocalTrack: handleRemoveLocalTrack,
+    spotifyPlaylists: config.spotifyPlaylists ?? [],
+  };
+
   return (
-    <div className="flex min-h-dvh flex-col bg-zinc-50 dark:bg-zinc-950">
+    <div className="console-chassis relative flex min-h-dvh flex-col overflow-x-clip">
+      {/* Subtle Reactive Ambient Top Lighting */}
+      <div
+        aria-hidden="true"
+        className={[
+          "pointer-events-none fixed inset-x-0 top-0 z-0 h-64 transition-all duration-700",
+          isDuckedLive
+            ? "bg-[radial-gradient(ellipse_75%_55%_at_50%_0%,rgba(6,182,212,0.16),transparent_72%)] dark:bg-[radial-gradient(ellipse_75%_55%_at_50%_0%,rgba(34,211,238,0.14),transparent_72%)]"
+            : audio.activeSfx
+              ? "bg-[radial-gradient(ellipse_75%_55%_at_50%_0%,rgba(245,158,11,0.13),transparent_72%)] dark:bg-[radial-gradient(ellipse_75%_55%_at_50%_0%,rgba(251,191,36,0.12),transparent_72%)]"
+              : audio.isPlayerPlaying
+                ? "bg-[radial-gradient(ellipse_75%_55%_at_50%_0%,rgba(14,165,233,0.11),transparent_72%)] dark:bg-[radial-gradient(ellipse_75%_55%_at_50%_0%,rgba(56,189,248,0.11),transparent_72%)]"
+                : "bg-[radial-gradient(ellipse_75%_50%_at_50%_0%,rgba(148,163,184,0.08),transparent_72%)] dark:bg-[radial-gradient(ellipse_75%_50%_at_50%_0%,rgba(99,102,241,0.07),transparent_72%)]",
+        ].join(" ")}
+      />
+
       <Header
         eventTitle={config.eventTitle}
         eventSubtitle={config.eventSubtitle}
@@ -214,62 +273,17 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
         onToggleWakeLock={() => void wakeLock.toggleWakeLock()}
         isDark={isDark}
         onToggleTheme={toggleTheme}
+        isOnAir={isOnAir}
+        isDucked={isDuckedLive}
       />
 
-      {/* Mobile View Switcher */}
-      <div className="mx-auto w-full max-w-7xl px-3 pt-3 lg:hidden">
-        <div
-          role="tablist"
-          aria-label="Mobile view switch"
-          className="grid grid-cols-2 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-200/65 dark:bg-zinc-900 p-1"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mobileTab === "soundboard"}
-            onClick={() => setMobileTab("soundboard")}
-            className={[
-              "inline-flex items-center justify-center gap-1.5 rounded-xl py-2 text-[13px] font-semibold transition-all",
-              mobileTab === "soundboard"
-                ? "bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white shadow-xs"
-                : "text-zinc-600 dark:text-zinc-400",
-            ].join(" ")}
-          >
-            <Grid2x2 className="h-4 w-4" />
-            <span>Soundboard</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mobileTab === "player"}
-            onClick={() => setMobileTab("player")}
-            className={[
-              "inline-flex items-center justify-center gap-1.5 rounded-xl py-2 text-[13px] font-semibold transition-all",
-              mobileTab === "player"
-                ? "bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white shadow-xs"
-                : "text-zinc-600 dark:text-zinc-400",
-            ].join(" ")}
-          >
-            <Disc3
-              className={[
-                "h-4 w-4",
-                audio.isPlayerPlaying
-                  ? "animate-spin [animation-duration:4s] text-sky-500"
-                  : "",
-              ].join(" ")}
-            />
-            <span>Audio Queue</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Main Responsive Two-Pane Workspace */}
-      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-5 px-3 pb-28 pt-3.5 sm:px-5 lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-6 lg:pt-5 xl:grid-cols-[minmax(0,1fr)_430px]">
-        {/* Left Pane: SFX Soundboard */}
-        <section
-          aria-label="Soundboard pads"
-          className={mobileTab === "soundboard" ? "block" : "hidden lg:block"}
-        >
+      {/* Main Responsive Console Workspace
+          - Phone (<640px): Soundboard front-and-center with flush 2+1 Bento groups + floating Quick-Deck pill
+          - iPad Portrait (640px–1023px): Symmetrical 3-column Launchpad rows + floating Quick-Deck pill
+          - iPad Landscape & Desktop (1024px+): Unified two-pane console (3-column pads + Audio Queue deck) */}
+      <main className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col gap-5 px-3 pb-36 pt-3.5 sm:px-5 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-5 lg:pb-28 lg:pt-5 xl:grid-cols-[minmax(0,1fr)_400px] xl:gap-6">
+        {/* Left Pane: Backlit DJ Launchpad Grid */}
+        <section aria-label="Soundboard pads" className="min-w-0">
           {/* Category Filter Pills + Compact Search Bar */}
           <div className="mb-3.5 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 [scrollbar-width:none]">
@@ -283,8 +297,8 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
                     className={[
                       "shrink-0 rounded-full border px-3.5 py-1.5 text-[12.5px] font-medium transition-all active:scale-95",
                       active
-                        ? "border-zinc-900 bg-zinc-900 text-white dark:border-white dark:bg-white dark:text-zinc-950 shadow-xs"
-                        : "border-zinc-200/85 dark:border-zinc-800 bg-white/80 dark:bg-zinc-900/80 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800",
+                        ? "border-zinc-900 bg-zinc-900 text-white dark:border-white/90 dark:bg-white dark:text-zinc-950 shadow-xs"
+                        : "border-zinc-200/90 dark:border-white/[0.08] bg-white/85 dark:bg-[#131620]/90 text-zinc-600 dark:text-zinc-300 hover:bg-white dark:hover:bg-[#1a1e2b]",
                     ].join(" ")}
                   >
                     {category}
@@ -294,7 +308,7 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
             </div>
 
             {/* Compact Search */}
-            <div className="relative w-full sm:w-52 shrink-0">
+            <div className="relative w-full shrink-0 sm:w-52">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
               <input
                 type="search"
@@ -302,7 +316,7 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search SFX..."
                 aria-label="Search sound effects"
-                className="h-9 w-full rounded-xl border border-zinc-200/85 dark:border-zinc-800 bg-white/85 dark:bg-zinc-900/85 pl-8.5 pr-8 text-[12.5px] text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:border-sky-500/60 focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+                className="h-9 w-full rounded-xl border border-zinc-200/90 dark:border-white/[0.08] bg-white/90 dark:bg-[#131620]/90 pl-8.5 pr-8 text-[12.5px] text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:border-sky-500/60 focus:outline-none focus:ring-2 focus:ring-sky-500/20"
               />
               {searchQuery && (
                 <button
@@ -317,21 +331,21 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
             </div>
           </div>
 
-          {/* Tactile Squircle Pad Grid (3 core groups + dedicated Special · Risky section on "All") */}
+          {/* Backlit Launchpad Grid (3 core groups + dedicated Special · Risky section on "All") */}
           {visiblePads.length > 0 ? (
             showGroupedView ? (
-              <div className="space-y-3.5">
+              <div className="space-y-4">
                 {coreGroups.map((group) => {
                   const keyRange = formatHotkeyRange(group.pads);
                   return (
                     <div key={group.category}>
-                      <div className="mb-1.5 flex items-center justify-between px-0.5">
-                        <div className="flex items-center gap-1.5">
+                      <div className="mb-2 flex items-center justify-between px-0.5">
+                        <div className="flex items-center gap-2">
                           <span
                             aria-hidden="true"
                             className={`inline-block h-1.5 w-1.5 rounded-full ${getGroupDotClass(group.category)}`}
                           />
-                          <h3 className="text-[10.5px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                          <h3 className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400">
                             {group.category}
                           </h3>
                         </div>
@@ -341,13 +355,17 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-2.5">
-                        {group.pads.map((pad) => (
+                      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
+                        {group.pads.map((pad, idx) => (
                           <SoundPad
                             key={pad.id}
                             pad={pad}
                             activeSfx={audio.activeSfx}
                             loadStatus={audio.sfxLoadStatus[pad.id]}
+                            spanFullMobile={
+                              idx === group.pads.length - 1 &&
+                              group.pads.length % 2 === 1
+                            }
                             onTrigger={triggerSfx}
                             onStopSfx={stopSfxOnly}
                           />
@@ -359,14 +377,14 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
 
                 {/* Separate Special · Risky Section below the 3x3 core grid */}
                 {specialPads.length > 0 && (
-                  <div className="border-t border-dashed border-amber-500/30 dark:border-rose-500/30 pt-3.5">
-                    <div className="mb-1.5 flex items-center justify-between px-0.5">
-                      <div className="flex items-center gap-1.5">
+                  <div className="border-t border-dashed border-amber-500/35 dark:border-rose-500/30 pt-4">
+                    <div className="mb-2 flex items-center justify-between px-0.5">
+                      <div className="flex items-center gap-2">
                         <span
                           aria-hidden="true"
-                          className="inline-block h-1.5 w-1.5 rounded-full bg-rose-500 dark:bg-rose-400"
+                          className="inline-block h-1.5 w-1.5 rounded-full bg-rose-500 dark:bg-rose-400 shadow-[0_0_8px_rgba(244,63,94,0.75)]"
                         />
-                        <h3 className="text-[10.5px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+                        <h3 className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-amber-700 dark:text-amber-300">
                           SPECIAL · RISKY
                         </h3>
                       </div>
@@ -378,13 +396,17 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-2.5">
-                      {specialPads.map((pad) => (
+                    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
+                      {specialPads.map((pad, idx) => (
                         <SoundPad
                           key={pad.id}
                           pad={pad}
                           activeSfx={audio.activeSfx}
                           loadStatus={audio.sfxLoadStatus[pad.id]}
+                          spanFullMobile={
+                            idx === specialPads.length - 1 &&
+                            specialPads.length % 2 === 1
+                          }
                           onTrigger={triggerSfx}
                           onStopSfx={stopSfxOnly}
                         />
@@ -395,12 +417,16 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
-                {visiblePads.map((pad) => (
+                {visiblePads.map((pad, idx) => (
                   <SoundPad
                     key={pad.id}
                     pad={pad}
                     activeSfx={audio.activeSfx}
                     loadStatus={audio.sfxLoadStatus[pad.id]}
+                    spanFullMobile={
+                      idx === visiblePads.length - 1 &&
+                      visiblePads.length % 2 === 1
+                    }
                     onTrigger={triggerSfx}
                     onStopSfx={stopSfxOnly}
                   />
@@ -408,7 +434,7 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
               </div>
             )
           ) : (
-            <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-zinc-300 dark:border-zinc-800 py-14 text-center">
+            <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-zinc-300 dark:border-zinc-800 bg-white/50 dark:bg-zinc-900/40 py-14 text-center">
               <p className="text-[14px] font-semibold text-zinc-700 dark:text-zinc-300">
                 No matching sound pads
               </p>
@@ -429,43 +455,95 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
           )}
         </section>
 
-        {/* Right Pane: Audio Queue Player */}
-        <aside
-          className={[
-            "lg:sticky lg:top-20",
-            mobileTab === "player" ? "block" : "hidden lg:block",
-          ].join(" ")}
-        >
-          <IntermissionPlayer
-            tracks={allTracks}
-            currentTrack={audio.currentTrack}
-            currentTrackIndex={audio.currentTrackIndex}
-            onSelectTrack={audio.selectTrack}
-            onPreviousTrack={audio.previousTrack}
-            onNextTrack={audio.nextTrack}
-            isPlaying={audio.isPlayerPlaying}
-            isDucked={audio.isPlayerDucked}
-            isFadingOut={audio.isFadingOut}
-            currentTime={audio.playerCurrentTime}
-            duration={audio.playerDuration}
-            playerError={audio.playerError}
-            onTogglePlay={audio.togglePlayIntermission}
-            onSeek={audio.seekIntermission}
-            onSkipBy={audio.skipIntermissionBy}
-            shuffle={audio.shuffle}
-            onToggleShuffle={() => audio.setShuffle((v) => !v)}
-            loopTrack={audio.loopTrack}
-            onToggleLoopTrack={() => audio.setLoopTrack((v) => !v)}
-            loopPlaylist={audio.loopPlaylist}
-            onToggleLoopPlaylist={() => audio.setLoopPlaylist((v) => !v)}
-            autoNext={audio.autoNext}
-            onToggleAutoNext={() => audio.setAutoNext((v) => !v)}
-            onAddLocalFiles={handleAddLocalFiles}
-            onRemoveLocalTrack={handleRemoveLocalTrack}
-            spotifyPlaylists={config.spotifyPlaylists ?? []}
-          />
+        {/* Right Pane: Persistent Audio Queue Console (Desktop & iPad Landscape lg+) */}
+        <aside className="hidden lg:sticky lg:top-20 lg:block">
+          <IntermissionPlayer {...intermissionProps} />
         </aside>
       </main>
+
+      {/* Floating Quick-Deck Pop-Up Trigger for iPad Portrait & Phones (< 1024px) */}
+      {!deckSheetOpen && (
+        <div className="fixed right-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 sm:right-5 lg:hidden">
+          <button
+            type="button"
+            onClick={() => setDeckSheetOpen(true)}
+            aria-expanded={deckSheetOpen}
+            aria-label="Open Audio Queue deck"
+            className={[
+              "inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-[12.5px] font-semibold shadow-2xl backdrop-blur-2xl transition-all active:scale-95",
+              isDuckedLive
+                ? "border-cyan-400/55 bg-white/92 dark:bg-[#101622]/92 text-cyan-800 dark:text-cyan-200 shadow-[0_8px_28px_rgba(6,182,212,0.28)]"
+                : audio.isPlayerPlaying
+                  ? "border-sky-500/45 bg-white/92 dark:bg-[#111521]/92 text-zinc-900 dark:text-white shadow-[0_8px_28px_rgba(14,165,233,0.24)]"
+                  : "border-zinc-300/90 dark:border-white/15 bg-white/90 dark:bg-[#131722]/90 text-zinc-800 dark:text-zinc-100 shadow-[0_8px_24px_rgba(0,0,0,0.2)]",
+            ].join(" ")}
+          >
+            <span
+              className={[
+                "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full",
+                isDuckedLive
+                  ? "bg-cyan-500/20 text-cyan-600 dark:text-cyan-300"
+                  : audio.isPlayerPlaying
+                    ? "bg-sky-500/20 text-sky-600 dark:text-sky-300"
+                    : "bg-zinc-200/80 dark:bg-white/10 text-zinc-500 dark:text-zinc-300",
+              ].join(" ")}
+            >
+              {audio.isPlayerPlaying ? (
+                <span
+                  aria-hidden="true"
+                  className="flex h-3 items-end gap-[2px]"
+                >
+                  <span className="w-[2px] rounded-full bg-current animate-eq-1" />
+                  <span className="w-[2px] rounded-full bg-current animate-eq-2" />
+                  <span className="w-[2px] rounded-full bg-current animate-eq-3" />
+                </span>
+              ) : (
+                <Disc3 className="h-3.5 w-3.5" />
+              )}
+            </span>
+
+            <span className="max-w-[140px] truncate sm:max-w-[200px]">
+              {audio.isPlayerPlaying && audio.currentTrack
+                ? audio.currentTrack.title
+                : "Deck"}
+            </span>
+
+            <ChevronUp className="h-3.5 w-3.5 shrink-0 opacity-75" />
+          </button>
+        </div>
+      )}
+
+      {/* Frosted-Glass Floating Audio Queue Sheet / Popover (iPad Portrait & Phones < 1024px) */}
+      {deckSheetOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Audio Queue Deck"
+          className="fixed inset-0 z-50 flex flex-col justify-end sm:items-center sm:justify-end lg:hidden"
+        >
+          {/* Dimmed Frosted Backdrop — tap anywhere outside to dismiss */}
+          <div
+            onClick={() => setDeckSheetOpen(false)}
+            aria-hidden="true"
+            className="animate-backdrop-fade absolute inset-0 bg-black/50 backdrop-blur-xs"
+          />
+
+          {/* Sheet Chassis */}
+          <div className="animate-sheet-up relative z-10 mx-auto w-full max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-3xl border-t border-zinc-200/85 dark:border-white/12 bg-white/95 dark:bg-[#0d1018]/95 px-3 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl backdrop-blur-2xl sm:mb-4 sm:max-w-[460px] sm:rounded-3xl sm:border sm:px-3.5">
+            {/* Tactile Drag Handle Pill */}
+            <div
+              onClick={() => setDeckSheetOpen(false)}
+              title="Tap to close"
+              className="mx-auto mb-2.5 h-1.5 w-11 cursor-pointer rounded-full bg-zinc-300/90 dark:bg-white/20"
+            />
+
+            <IntermissionPlayer
+              {...intermissionProps}
+              onCloseSheet={() => setDeckSheetOpen(false)}
+            />
+          </div>
+        </div>
+      )}
 
       <BottomDock
         activeSfx={audio.activeSfx}

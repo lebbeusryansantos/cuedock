@@ -215,10 +215,18 @@ const TIMELINE = [
   {
     date: "Dec 18, 2026",
     title: "Dedicated Stop SFX Only Controls (On-Pad, Bottom Dock & Backspace)",
-    badge: "Current Release",
+    badge: "663e6cc",
     upcoming: false,
     description:
       "Added stopSfxOnly() with an inline top-right Stop pill on active pads, an amber Stop SFX button in the sticky Bottom Dock (plus /about mini-pill), and Backspace shortcut — cutting any SFX immediately while letting background music smoothly recover from auto-ducking.",
+  },
+  {
+    date: "Dec 18, 2026",
+    title: "iOS × Live DJ Launchpad Console & Floating iPad Quick-Deck",
+    badge: "Current Release",
+    upcoming: false,
+    description:
+      "Elevated the UI into a tactile backlit Launchpad console (obsidian dark & brushed silver light studio chassis, LED edge strips, ON AIR/DUCKED status pill, spinning vinyl jog-wheel & 11-band CSS VU spectrum), eliminated the 2+1 orphan pad layout on phones/iPads, and added a floating frosted Audio Queue sheet for iPad portrait & phones.",
   },
   {
     date: "Next Milestone",

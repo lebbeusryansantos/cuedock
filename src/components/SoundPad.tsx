@@ -9,6 +9,7 @@ interface SoundPadProps {
   pad: SoundPadItem;
   activeSfx: ActiveSfxState | null;
   loadStatus?: PadLoadStatus;
+  spanFullMobile?: boolean;
   onTrigger: (pad: SoundPadItem) => void;
   onStopSfx: () => void;
 }
@@ -17,6 +18,7 @@ export function SoundPad({
   pad,
   activeSfx,
   loadStatus = "ready",
+  spanFullMobile = false,
   onTrigger,
   onStopSfx,
 }: SoundPadProps) {
@@ -31,16 +33,19 @@ export function SoundPad({
   return (
     <div
       className={[
-        "group relative flex min-h-[94px] sm:min-h-[100px] w-full flex-col justify-between overflow-hidden rounded-2xl p-3 text-left select-none touch-manipulation",
-        "border transition-all duration-150 ease-out has-[>button[data-pad-trigger]:active]:scale-95",
+        "pad-cap group relative w-full overflow-hidden rounded-2xl text-left select-none touch-manipulation",
+        "border transition-all duration-150 ease-out has-[>button[data-pad-trigger]:active]:scale-[0.97] has-[>button[data-pad-trigger]:active]:brightness-95",
+        spanFullMobile
+          ? "col-span-2 min-h-[72px] px-3.5 py-2.5 sm:col-span-1 sm:min-h-[104px] sm:p-3.5"
+          : "min-h-[96px] p-3 sm:min-h-[104px] sm:p-3.5",
         isRisky
-          ? "bg-gradient-to-br from-amber-50/90 via-white/95 to-rose-50/90 dark:from-amber-950/35 dark:via-zinc-900/90 dark:to-rose-950/35"
-          : "bg-white/90 dark:bg-zinc-900/85",
+          ? "bg-gradient-to-b from-amber-50/95 via-white to-rose-50/90 dark:from-[#211518] dark:via-[#16131a] dark:to-[#131017]"
+          : "bg-gradient-to-b from-white via-[#fafbfe] to-[#f4f6fa] dark:from-[#181b24] dark:via-[#141720] dark:to-[#10131b]",
         isActive
-          ? `border-transparent ring-2 shadow-lg ${accent.ring}`
+          ? `border-transparent ring-2 shadow-xl ${accent.ring}`
           : isRisky
-            ? "border-amber-500/45 dark:border-rose-500/45 shadow-xs hover:border-rose-500/65 dark:hover:border-amber-400/65"
-            : "border-zinc-200/80 dark:border-zinc-800/90 shadow-xs hover:border-zinc-300 dark:hover:border-zinc-700 hover:bg-white dark:hover:bg-zinc-900",
+            ? "border-amber-500/45 dark:border-rose-500/40 hover:border-rose-500/70 dark:hover:border-amber-400/65"
+            : "border-zinc-200/90 dark:border-white/[0.08] hover:border-zinc-300 dark:hover:border-white/[0.16]",
       ].join(" ")}
     >
       {/* Full-pad click/tap trigger (restarts from 0:00 if already playing) */}
@@ -55,7 +60,37 @@ export function SoundPad({
         className="absolute inset-0 z-10 cursor-pointer rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500"
       />
 
-      {/* Live horizontal background progress fill */}
+      {/* Slim left LED edge accent strip */}
+      <span
+        aria-hidden="true"
+        className={[
+          "pointer-events-none absolute left-0 top-3 bottom-3 w-[3px] rounded-r-full transition-all duration-200",
+          accent.barColor,
+          isActive
+            ? `opacity-100 ${accent.ledGlow}`
+            : "opacity-45 group-hover:opacity-80",
+        ].join(" ")}
+      />
+
+      {/* Subtle hazard hairline accent at top edge for Special · Risky pads */}
+      {isRisky && (
+        <span
+          aria-hidden="true"
+          className="hazard-stripe pointer-events-none absolute inset-x-0 top-0 h-[2.5px] opacity-75"
+        />
+      )}
+
+      {/* Radial color bloom behind the icon when active */}
+      <div
+        aria-hidden="true"
+        className={[
+          "pointer-events-none absolute -left-6 -top-6 h-28 w-28 rounded-full blur-2xl transition-opacity duration-200",
+          accent.bloomBg,
+          isActive ? "opacity-90" : "opacity-0 group-hover:opacity-35",
+        ].join(" ")}
+      />
+
+      {/* Live luminous glass horizontal progress fill */}
       <div
         aria-hidden="true"
         className={[
@@ -66,28 +101,38 @@ export function SoundPad({
         style={{ width: `${progressPct}%` }}
       />
 
-      {/* Bottom hairline progress bar */}
+      {/* Bottom LED hairline progress bar */}
       {isActive && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-black/5 dark:bg-white/10"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-black/10 dark:bg-white/10"
         >
           <div
-            className={`h-full ${accent.barColor}`}
+            className={`h-full ${accent.barColor} ${accent.ledGlow}`}
             style={{ width: `${progressPct}%` }}
           />
         </div>
       )}
 
-      {/* Top Row: Icon + Risky Badge / Loading Dot / Hotkey / Inline Stop SFX Button */}
-      <div className="pointer-events-none relative z-20 flex items-start justify-between gap-2">
+      {/* Responsive Pad Content Grid:
+          - Standard pad: 2-row Launchpad cap
+          - spanFullMobile: compact horizontal Bento bar on <640px, standard 2-row Launchpad cap on sm+ */}
+      <div
+        className={[
+          "pointer-events-none relative z-20 grid h-full",
+          spanFullMobile
+            ? "grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 sm:grid-cols-[auto_1fr] sm:grid-rows-[auto_1fr] sm:items-start sm:gap-x-2 sm:gap-y-2.5"
+            : "grid-cols-[auto_1fr] grid-rows-[auto_1fr] items-start gap-x-2 gap-y-2.5",
+        ].join(" ")}
+      >
+        {/* Cell 1: Backlit Icon Housing */}
         <span
           className={[
-            "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-transform duration-150",
+            "col-start-1 row-start-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-all duration-150",
             isRisky
-              ? "bg-gradient-to-br from-amber-500/20 to-rose-500/20 text-rose-600 dark:text-rose-400 ring-1 ring-amber-500/25"
-              : `${accent.iconBg} ${accent.iconText}`,
-            isActive ? "scale-105" : "group-hover:scale-105",
+              ? "bg-gradient-to-br from-amber-500/20 to-rose-500/20 text-rose-600 dark:text-rose-400 ring-1 ring-amber-500/30"
+              : `${accent.iconBg} ${accent.iconText} ring-1 ring-black/5 dark:ring-white/10`,
+            isActive ? `scale-105 ${accent.ledGlow}` : "group-hover:scale-105",
           ].join(" ")}
         >
           <PadIcon
@@ -97,9 +142,15 @@ export function SoundPad({
           />
         </span>
 
-        <div className="flex items-center gap-1.5">
+        {/* Cell 2: Risky Badge / Loading Dot / Hardware Keycap / Inline Stop SFX Button */}
+        <div
+          className={[
+            "row-start-1 flex items-center gap-1.5 justify-self-end",
+            spanFullMobile ? "col-start-3 sm:col-start-2" : "col-start-2",
+          ].join(" ")}
+        >
           {!isActive && isRisky && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-amber-800 dark:text-amber-300">
+            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-amber-800 dark:text-amber-300">
               {isLoudPrank ? (
                 <Volume2 className="h-2.5 w-2.5 shrink-0" />
               ) : (
@@ -126,7 +177,7 @@ export function SoundPad({
               }}
               aria-label="Stop sound effect"
               title="Stop SFX only (Backspace)"
-              className="pointer-events-auto group/stop -mr-1 -mt-1 inline-flex min-h-[30px] cursor-pointer items-center gap-1.5 rounded-full border border-black/10 dark:border-white/15 bg-zinc-900/10 dark:bg-white/14 px-2.5 py-1 transition-all hover:border-red-500/45 hover:bg-red-500/15 dark:hover:bg-red-500/25 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+              className="pointer-events-auto group/stop -mr-1 -mt-0.5 inline-flex min-h-[30px] cursor-pointer items-center gap-1.5 rounded-full border border-black/12 dark:border-white/18 bg-white/85 dark:bg-zinc-950/75 px-2.5 py-1 shadow-xs backdrop-blur-md transition-all hover:border-red-500/55 hover:bg-red-500/15 dark:hover:bg-red-500/25 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
             >
               <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-red-500/15 text-red-600 dark:text-red-400 transition-colors group-hover/stop:bg-red-600 group-hover/stop:text-white">
                 <Square className="h-2 w-2 fill-current" />
@@ -140,7 +191,7 @@ export function SoundPad({
           ) : (
             pad.hotkey && (
               <kbd
-                className="hidden md:inline-flex min-w-[22px] items-center justify-center rounded-md border border-zinc-200/90 dark:border-zinc-700/80 bg-zinc-100/80 dark:bg-zinc-800/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-zinc-500 dark:text-zinc-400 shadow-[0_1px_0_rgba(0,0,0,0.06)]"
+                className="hardware-keycap hidden md:inline-flex min-w-[23px] items-center justify-center rounded-md border border-zinc-300/90 dark:border-white/12 bg-zinc-100/90 dark:bg-[#0c0e14] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-zinc-600 dark:text-zinc-300"
                 title={`Shortcut: ${pad.hotkey.toUpperCase()}`}
               >
                 {pad.hotkey.toUpperCase()}
@@ -148,41 +199,48 @@ export function SoundPad({
             )
           )}
         </div>
-      </div>
 
-      {/* Bottom Row: Title & Subtitle */}
-      <div className="pointer-events-none relative z-20 mt-2.5">
-        <div className="flex items-center gap-1.5">
-          {isActive ? (
-            <span
-              aria-hidden="true"
-              className="flex h-3 shrink-0 items-end gap-[2px]"
-            >
+        {/* Cell 3: Pad Title & Subtitle */}
+        <div
+          className={[
+            "min-w-0",
+            spanFullMobile
+              ? "col-start-2 row-start-1 sm:col-span-2 sm:col-start-1 sm:row-start-2 sm:self-end"
+              : "col-span-2 col-start-1 row-start-2 self-end",
+          ].join(" ")}
+        >
+          <div className="flex items-center gap-1.5">
+            {isActive ? (
               <span
-                className={`w-[2px] rounded-full ${accent.barColor} animate-eq-1`}
-              />
+                aria-hidden="true"
+                className="flex h-3 shrink-0 items-end gap-[2px]"
+              >
+                <span
+                  className={`w-[2px] rounded-full ${accent.barColor} animate-eq-1`}
+                />
+                <span
+                  className={`w-[2px] rounded-full ${accent.barColor} animate-eq-2`}
+                />
+                <span
+                  className={`w-[2px] rounded-full ${accent.barColor} animate-eq-3`}
+                />
+              </span>
+            ) : (
               <span
-                className={`w-[2px] rounded-full ${accent.barColor} animate-eq-2`}
+                aria-hidden="true"
+                className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${accent.barColor} opacity-85`}
               />
-              <span
-                className={`w-[2px] rounded-full ${accent.barColor} animate-eq-3`}
-              />
+            )}
+            <span className="truncate text-[13.5px] font-semibold leading-tight tracking-tight text-zinc-900 dark:text-zinc-50">
+              {pad.title}
             </span>
-          ) : (
-            <span
-              aria-hidden="true"
-              className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${accent.barColor} opacity-80`}
-            />
-          )}
-          <span className="truncate text-[13.5px] font-semibold leading-tight tracking-tight text-zinc-900 dark:text-zinc-50">
-            {pad.title}
-          </span>
-        </div>
-        {pad.subtitle && (
-          <div className="mt-0.5 truncate pl-3 text-[11.5px] text-zinc-500 dark:text-zinc-400">
-            {pad.subtitle}
           </div>
-        )}
+          {pad.subtitle && (
+            <div className="mt-0.5 truncate pl-3 text-[11.5px] text-zinc-500 dark:text-zinc-400">
+              {pad.subtitle}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
