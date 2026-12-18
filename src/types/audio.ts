@@ -71,12 +71,20 @@ export interface IntermissionTrack {
   isLocalTemporary?: boolean;
 }
 
+export interface SpotifyPlaylistLink {
+  id: string;
+  title: string;
+  subtitle?: string;
+  url: string;
+}
+
 export interface EventConfig {
   eventTitle: string;
   eventSubtitle?: string;
   categories?: string[];
   sfxPads: SoundPadItem[];
   intermissionTracks: IntermissionTrack[];
+  spotifyPlaylists?: SpotifyPlaylistLink[];
 }
 
 export interface ActiveSfxState {

@@ -433,6 +433,7 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
             onToggleAutoNext={() => audio.setAutoNext((v) => !v)}
             onAddLocalFiles={handleAddLocalFiles}
             onRemoveLocalTrack={handleRemoveLocalTrack}
+            spotifyPlaylists={config.spotifyPlaylists ?? []}
             mediaEventHandlers={audio.mediaEventHandlers}
           />
         </aside>

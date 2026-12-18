@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import {
   Eye,
   EyeOff,
+  Info,
   Keyboard,
   Moon,
   Radio,
@@ -128,6 +130,16 @@ export function Header({
 
         {/* Right Controls */}
         <div className="relative flex items-center gap-1.5 sm:gap-2">
+          {/* About Showcase Link */}
+          <Link
+            href="/about"
+            title="About this project & tech stack"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-100/70 dark:bg-zinc-900/90 px-2.5 text-[12.5px] font-medium text-zinc-700 dark:text-zinc-200 transition-all hover:bg-zinc-200/70 dark:hover:bg-zinc-800 active:scale-95"
+          >
+            <Info className="h-4 w-4" />
+            <span className="hidden sm:inline">About</span>
+          </Link>
+
           {/* Volume & Mixer Drawer Toggle */}
           <button
             ref={buttonRef}

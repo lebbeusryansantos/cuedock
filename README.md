@@ -29,6 +29,7 @@ Pinned at the top of the screen with a frosted-glass background so it stays visi
 | :--- | :--- |
 | **Brand badge, Title & Subtitle** (`Holiday Party Deck` / `Christmas Soundboard & Intermission Player`) | Driven directly by `eventTitle` and `eventSubtitle` in `src/data/sounds.json`. The subtitle hides on very small phone screens to save space. |
 | **`Overlay + Auto-Duck` \| `Strict Cut`** *(desktop `lg+` screens)* | Switches how sound effects interact with background intermission music. In **`Overlay + Auto-Duck`** (default), music smoothly dips to 25% volume while a sound effect plays, then rises back to 100%. In **`Strict Cut`**, triggering any sound effect immediately pauses the background music. |
+| **`About` button** (`Info` icon) | Opens the dedicated [`/about`](/about) showcase & case-study page describing the architecture, tools, and evolution log. |
 | **`Mixer` button** (`SlidersHorizontal` icon) | Opens the floating **Audio Mixer & Channels** popover (also available on phones, where the desktop channel switcher is tucked inside this popover). |
 | **`Keep Awake` / `Awake` button** (`EyeOff` / `Eye` icon) | Uses the browser's Screen Wake Lock feature to stop your phone or laptop screen from dimming or locking mid-party. Turns green and changes label to **`Awake`** while active. Automatically disabled (grayed out) if a browser does not support Wake Lock. |
 | **Theme Toggle** (`Sun` / `Moon` icon) | Switches between **Dark Mode** (default, great for dim party rooms) and **Light Mode**. Your choice is saved in `localStorage` under `soundboard:theme`. |
@@ -75,11 +76,11 @@ Built to replace YouTube during party breaks—plays both audio (`.mp3`, `.wav`,
   - Title: **`Intermission Player`**
   - **`+ Add Local File`** button: Opens your device's file picker to load `.mp3`/`.wav`/`.m4a`/`.mp4`/`.webm` files straight into temporary browser memory (no upload or redeploy needed).
   - **`TV Mode`** button: Expands the player to fill the entire screen (`fixed inset-0 bg-black`) and hides the soundboard grid and page header—ideal for connecting a laptop to a TV over HDMI or casting.
-- **Drag-and-Drop Zone:** Drag any audio/video file from your computer onto the Intermission Player card to trigger a frosted blue overlay (**`Drop .mp3 or .mp4 to play now`** / `Stored temporarily in browser memory · resets on refresh`). Dropping the file immediately adds it to the playlist and starts playing it.
+- **Drag-and-Drop Zone:** Drag any audio (or optional video) file from your computer onto the Intermission Player card to trigger a frosted blue overlay (**`Drop .mp3 (or .mp4) to play now`** / `Stored temporarily in browser memory · resets on refresh`). Dropping the file immediately adds it to the playlist and starts playing it.
 - **Visual Stage:**
-  - For **audio tracks** (like `Christmas Aesthetic Lo-Fi` by `Holiday Chill Beats`): Displays a dark ambient stage with a glowing music badge, track title, artist name, and 5 animated equalizer bars while playing.
-  - For **video tracks** (like `Cozy Fireplace & Carols` or `Party Intermission Visual`): Displays the live video (`object-cover` in card view, `object-contain` in TV Mode so nothing gets cropped).
-  - **Missing-file placeholder:** If a track's file is not yet in `public/`, the stage stays clean and displays **`Media file not found yet`**, the exact missing path (e.g., `public/audio/christmas-aesthetic-lofi.mp3`), and a **`Drop or Pick Local .mp3 / .mp4`** button.
+  - For **audio tracks** (all 3 starter intermission tracks: `Christmas Aesthetic Lo-Fi`, `Cozy Fireplace & Carols`, and `Upbeat Holiday Jazz`): Displays a dark ambient stage with a glowing music badge, track title, artist name, and 5 animated equalizer bars while playing.
+  - For **optional video tracks** (if you configure one or drop a local `.mp4`/`.webm`): Displays the live video (`object-cover` in card view, `object-contain` in TV Mode so nothing gets cropped).
+  - **Missing-file placeholder:** If a track's file is not yet in `public/`, the stage stays clean and displays **`Media file not found yet`**, the exact missing path (e.g., `public/audio/christmas-aesthetic-lofi.mp3`), and a **`Drop or Pick Local .mp3`** button.
   - **Top-left live status badges** *(standard card view)*: Automatically shows **`Local · Resets on refresh`** (amber) for temporary local files, **`Auto-Ducked 25%`** (blue) while an SFX is ducking the music, and **`Fading Out…`** (violet) during a fade-out.
 - **Scrub Bar & Time Readouts:**
   - Interactive slider lets you scrub to any point in the track.
@@ -97,6 +98,9 @@ Built to replace YouTube during party breaks—plays both audio (`.mp3`, `.wav`,
 - **Compact Playlist Switcher (`Playlist (3)`):**
   - Lists every track from `sounds.json` plus any dropped local files, showing an Audio/Video icon, track title, `AUDIO` or `VIDEO` label, and cue count (e.g., `4 cues`).
   - Temporary dropped files show an amber **`Local · Temp`** badge and a **trash can button** to remove them from memory.
+- **Optional `Spotify Quick Launch` Row:**
+  - Rendered below the playlist **only when `spotifyPlaylists` in `src/data/sounds.json` has at least one entry** (hidden by default so zero clutter shows until you paste real URLs).
+  - Each green pill opens your Spotify playlist in a new tab (`target="_blank" rel="noopener noreferrer"`), with an unobtrusive `External tab · no Auto-Duck` reminder that Spotify plays outside the in-app `Auto-Duck` / `Stop All` engine.
 - **Inside `TV Mode` (Clean Fullscreen Presentation):**
   - Top bar shows track title, artist, **`Fullscreen`** / **`Windowed`** (triggers native browser Fullscreen API), and **`Exit TV Mode`**.
   - Bottom HUD shows the scrub bar, cue chips, `-10s` / Play-Pause / `+10s`, **`Fade 1.5s`**, and red **`Stop All`**.
@@ -237,10 +241,13 @@ Soundboard/
 │       └── .gitkeep                  # Keeps empty public/video/ folder tracked in Git
 └── src/
     ├── app/                          # Next.js App Router pages, layout, and global styles
+    │   ├── about/
+    │   │   └── page.tsx              # LinkedIn-ready /about showcase & case study (with Open Graph)
     │   ├── globals.css               # Tailwind v4 setup, iOS font stack, slider & eq animations
     │   ├── layout.tsx                # HTML shell, page metadata, viewport, no-flash dark mode script
     │   └── page.tsx                  # Home route ("/") loading sounds.json into SoundboardApp
     ├── components/                   # Modular UI building blocks
+    │   ├── AboutClientControls.tsx   # Client theme toggle & copy-URL button used on /about
     │   ├── BottomDock.tsx            # Sticky frosted-glass bar (Now Playing, Fade 1.5s, Stop All)
     │   ├── Header.tsx                # Top bar (title, channel toggle, Mixer popover, Keep Awake, theme)
     │   ├── IntermissionPlayer.tsx    # Audio/video player, cues, playlist, TV Mode, local file drop
@@ -531,7 +538,8 @@ The top-level interactive client component that wires everything together.
 | `eventSubtitle` | No | `string` | Shown under title on `sm+` screens & meta description | `"Christmas Soundboard & Intermission Player"` |
 | `categories` | No | `string[]` | Controls exact display order of category filter pills (after `"All"`). Any extra category used by a pad is appended automatically. | `["Reactions / SFX", "Christmas", "Games", "General"]` |
 | `sfxPads` | Yes | `SoundPadItem[]` | List of soundboard buttons in grid order | `[ ... ]` |
-| `intermissionTracks` | Yes | `IntermissionTrack[]` | List of audio/video tracks in playlist order | `[ ... ]` |
+| `intermissionTracks` | Yes | `IntermissionTrack[]` | List of intermission tracks in playlist order (defaults to `.mp3` audio) | `[ ... ]` |
+| `spotifyPlaylists` | No | `SpotifyPlaylistLink[]` | Optional quick-launch Spotify pills shown inside the player **only when non-empty** (`[]` by default). Each item has `{ id, title, subtitle?, url }`. External tabs play outside in-app `Auto-Duck` / `Stop All`. | `[{ "id": "xmas", "title": "Christmas Chill", "subtitle": "Spotify", "url": "https://open.spotify.com/playlist/..." }]` |
 
 ### Sound Pad Fields (`sfxPads[]` — `SoundPadItem`)
 
@@ -605,8 +613,8 @@ npm run build
 
 ---
 
-### Tutorial 2: Add All 15 Starter `.mp3` and `.mp4` Files
-Vercel runs on Linux, which is **case-sensitive** (`Airhorn.mp3` will fail if `sounds.json` expects `airhorn.mp3`). Drop your real media files into `public/audio/` and `public/video/` using these exact lowercase filenames:
+### Tutorial 2: Add All 15 Starter `.mp3` Files (No `.mp4` Required)
+Vercel runs on Linux, which is **case-sensitive** (`Airhorn.mp3` will fail if `sounds.json` expects `airhorn.mp3`). All 15 starter sounds and intermission tracks are lightweight **`.mp3`** files inside `public/audio/` — no `.mp4` video files are required (`public/video/` is kept purely optional in case you ever choose to add or drop a video backdrop later):
 
 | # | Pad / Track Name | Exact Folder & Filename to Add | Type |
 | :-: | :--- | :--- | :--- |
@@ -622,11 +630,11 @@ Vercel runs on Linux, which is **case-sensitive** (`Airhorn.mp3` will fail if `s
 | 10 | Jingle Bells | `public/audio/jingle-bells.mp3` | SFX Audio |
 | 11 | Santa Ho Ho Ho | `public/audio/santa-ho-ho-ho.mp3` | SFX Audio |
 | 12 | Snowflake Chime | `public/audio/snowflake-chime.mp3` | SFX Audio |
-| 13 | Christmas Aesthetic Lo-Fi | `public/audio/christmas-aesthetic-lofi.mp3` | Intermission Audio |
-| 14 | Cozy Fireplace & Carols | `public/video/cozy-fireplace-carols.mp4` | Intermission Video |
-| 15 | Party Intermission Visual | `public/video/party-intermission-visual.mp4` | Intermission Video |
+| 13 | Christmas Aesthetic Lo-Fi *(Main Christmas Soundtrack)* | `public/audio/christmas-aesthetic-lofi.mp3` | Intermission Audio |
+| 14 | Cozy Fireplace & Carols | `public/audio/cozy-fireplace-carols.mp3` | Intermission Audio |
+| 15 | Upbeat Holiday Jazz | `public/audio/upbeat-holiday-jazz.mp3` | Intermission Audio |
 
-> **Tip:** Refresh the page after dropping new files so the browser clears its missing-file cache and plays your real `.mp3`/`.mp4` files immediately.
+> **Tip:** Refresh the page after dropping new `.mp3` files so the browser clears its missing-file cache and plays your real audio immediately. Also, if you want quick-jump Spotify buttons beneath the playlist, paste playlist objects into `"spotifyPlaylists"` in `src/data/sounds.json`.
 
 ---
 

@@ -169,7 +169,7 @@
     {
       "id": "christmas-lofi",
       "title": "Christmas Aesthetic Lo-Fi",
-      "artist": "Holiday Chill Beats",
+      "artist": "Main Christmas Soundtrack",
       "category": "Christmas",
       "type": "audio",
       "src": "/audio/christmas-aesthetic-lofi.mp3",
@@ -187,8 +187,8 @@
       "title": "Cozy Fireplace & Carols",
       "artist": "Winter Lounge Ambience",
       "category": "Christmas",
-      "type": "video",
-      "src": "/video/cozy-fireplace-carols.mp4",
+      "type": "audio",
+      "src": "/audio/cozy-fireplace-carols.mp3",
       "defaultVolume": 0.8,
       "durationHintSec": 240,
       "cues": [
@@ -199,20 +199,21 @@
       ]
     },
     {
-      "id": "party-intermission-visual",
-      "title": "Party Intermission Visual",
-      "artist": "TV Loop Backdrop",
-      "category": "General",
-      "type": "video",
-      "src": "/video/party-intermission-visual.mp4",
+      "id": "upbeat-holiday-jazz",
+      "title": "Upbeat Holiday Jazz",
+      "artist": "Festive Swing & Lounge",
+      "category": "Christmas",
+      "type": "audio",
+      "src": "/audio/upbeat-holiday-jazz.mp3",
       "defaultVolume": 0.75,
       "durationHintSec": 180,
       "cues": [
-        { "label": "Opening Glow", "time": 0 },
-        { "label": "Upbeat Groove", "time": 38 },
-        { "label": "Peak Energy", "time": 92 },
-        { "label": "Countdown Reset", "time": 148 }
+        { "label": "Opening Groove", "time": 0 },
+        { "label": "Brass Solo", "time": 38 },
+        { "label": "Peak Swing", "time": 92 },
+        { "label": "Smooth Outro", "time": 148 }
       ]
     }
-  ]
+  ],
+  "spotifyPlaylists": []
 }

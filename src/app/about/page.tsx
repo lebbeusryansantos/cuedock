@@ -1,0 +1,700 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  AudioLines,
+  CheckCircle2,
+  Code2,
+  Cpu,
+  FileJson,
+  GitBranch,
+  Github,
+  HardDrive,
+  Layers,
+  Palette,
+  Radio,
+  Rocket,
+  ShieldCheck,
+  Smartphone,
+  Sparkles,
+  Volume2,
+  Wand2,
+  XCircle,
+} from "lucide-react";
+import {
+  AboutThemeToggle,
+  CopyLiveUrlButton,
+} from "@/components/AboutClientControls";
+import soundsData from "@/data/sounds.json";
+import type { EventConfig } from "@/types/audio";
+
+const REPO_URL = "https://github.com/lebbeusryansantos/event-soundboard";
+
+const config = soundsData as EventConfig;
+
+export const metadata: Metadata = {
+  title: `About · ${config.eventTitle || "Event Soundboard & Intermission Player"}`,
+  description:
+    "How Holiday Party Deck was built: a zero-backend, config-driven Next.js & TypeScript soundboard with dual-channel auto-ducking, Wake Lock, and instant intermission cues.",
+  openGraph: {
+    title: "Holiday Party Deck — Zero-Backend Event Soundboard Case Study",
+    description:
+      "Built to kill awkward party silences: dual-channel auto-ducking, instant SFX override, 1.5s fade-out, named timestamp cues, and zero backend servers.",
+    type: "website",
+  },
+};
+
+const STACK_ITEMS = [
+  {
+    name: "Next.js (App Router)",
+    role: "Static pre-rendering & routing",
+    detail:
+      "Serves both the live soundboard (/) and this showcase (/about) as ultra-fast static pages with zero server runtime or cold starts.",
+    icon: Layers,
+    tint: "bg-zinc-900/10 text-zinc-900 dark:bg-white/10 dark:text-white",
+  },
+  {
+    name: "TypeScript",
+    role: "Strict end-to-end safety",
+    detail:
+      "Interfaces in src/types/audio.ts validate pads, tracks, cues, color tokens, and synth presets at build time so live parties stay bug-free.",
+    icon: Code2,
+    tint: "bg-sky-500/12 text-sky-600 dark:text-sky-400",
+  },
+  {
+    name: "Tailwind CSS v4",
+    role: "iOS-inspired responsive UI",
+    detail:
+      "Powers frosted-glass headers and docks (backdrop-blur-xl), tactile squircle pads, mobile 2-column / desktop two-pane grids, and dark mode.",
+    icon: Palette,
+    tint: "bg-teal-500/12 text-teal-600 dark:text-teal-400",
+  },
+  {
+    name: "Lucide React",
+    role: "Crisp tree-shaken icons",
+    detail:
+      "Provides clean iconography across the dock, mixer, player, and 19 explicitly mapped pad icons in PadIcon.tsx.",
+    icon: Sparkles,
+    tint: "bg-amber-500/12 text-amber-600 dark:text-amber-400",
+  },
+  {
+    name: "Web Audio API",
+    role: "Graceful fallback synthesizer",
+    detail:
+      "Drives fallbackSynth.ts with 11 musical presets so every pad, progress bar, and auto-ducking curve can be tested before real MP3s are uploaded.",
+    icon: AudioLines,
+    tint: "bg-violet-500/12 text-violet-600 dark:text-violet-400",
+  },
+  {
+    name: "HTML5 Audio + Wake Lock + Vibration",
+    role: "Native device ergonomics",
+    detail:
+      "Handles dual-channel playback, keeps host phones awake over HTTPS (Screen Wake Lock API), and adds subtle Android tap haptics.",
+    icon: Smartphone,
+    tint: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
+  },
+  {
+    name: "Antigravity IDE",
+    role: "AI-assisted engineering",
+    detail:
+      "Accelerated clean modular scaffolding, strict TypeScript verification, documentation audits, and rapid iteration from concept to live deploy.",
+    icon: Wand2,
+    tint: "bg-rose-500/12 text-rose-600 dark:text-rose-400",
+  },
+  {
+    name: "GitHub + Vercel",
+    role: "Zero-config CI/CD",
+    detail:
+      "Every push to lebbeusryansantos/event-soundboard automatically lints, builds, and deploys globally over HTTPS with zero environment variables.",
+    icon: GitBranch,
+    tint: "bg-indigo-500/12 text-indigo-600 dark:text-indigo-400",
+  },
+  {
+    name: "localStorage",
+    role: "Client-side preference memory",
+    detail:
+      "Persists Dark/Light theme, channel mode, SFX/Player master volumes, and placeholder synth preference across refreshes with no database.",
+    icon: HardDrive,
+    tint: "bg-orange-500/12 text-orange-600 dark:text-orange-400",
+  },
+];
+
+const TIMELINE = [
+  {
+    date: "Dec 17, 2026",
+    title: "Concept & Feature Scoping",
+    badge: "Milestone 1",
+    upcoming: false,
+    description:
+      "Defined the real-world party-host requirements: single-channel SFX override, Christmas soundtrack with named timestamp cues, panic Stop All, and a mobile-first iOS look for both Android phones and laptops.",
+  },
+  {
+    date: "Dec 17, 2026",
+    title: "Full Scaffold & Static Build",
+    badge: "d8115ae",
+    upcoming: false,
+    description:
+      "Built 26 project files with zero backend: dual-channel useAudioEngine, smooth auto-ducking (25% dip / 140 ms down / 380 ms recovery), Strict Cut, Fade 1.5s, keyboard shortcuts, and Wake Lock. Passed tsc, lint, and next build cleanly, pushed to GitHub, and deployed to Vercel.",
+  },
+  {
+    date: "Dec 17, 2026",
+    title: "Complete Beginner Docs",
+    badge: "4a55446",
+    upcoming: false,
+    description:
+      "Authored a 651-line README.md documenting every single file, hook, component, button, audio scenario, and 9 step-by-step tutorials from start to finish.",
+  },
+  {
+    date: "Dec 18, 2026",
+    title: "MP3-Only Streamline, Spotify Quick-Jump & /about Showcase",
+    badge: "Current Release",
+    upcoming: false,
+    description:
+      "Switched default intermission config to lightweight .mp3 audio files, added optional Spotify Quick Launch pills (hidden when empty), and shipped this LinkedIn-ready /about case study.",
+  },
+  {
+    date: "Next Milestone",
+    title: "Live Christmas Party Field Test & Post-Holiday LinkedIn Launch",
+    badge: "Upcoming",
+    upcoming: true,
+    description:
+      "Field-testing live audio balance, crowd timing, and real MP3 packs during the Christmas party — followed by publishing practical lessons learned.",
+  },
+];
+
+const DUCK_ENVELOPE_BARS = [
+  { h: 84, ducked: false },
+  { h: 86, ducked: false },
+  { h: 82, ducked: false },
+  { h: 56, ducked: true },
+  { h: 25, ducked: true },
+  { h: 25, ducked: true },
+  { h: 25, ducked: true },
+  { h: 25, ducked: true },
+  { h: 25, ducked: true },
+  { h: 48, ducked: true },
+  { h: 68, ducked: false },
+  { h: 84, ducked: false },
+  { h: 86, ducked: false },
+  { h: 82, ducked: false },
+];
+
+export default function AboutPage() {
+  const sfxCount = config.sfxPads.length;
+  const trackCount = config.intermissionTracks.length;
+
+  return (
+    <div className="min-h-dvh bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-50">
+      {/* Sticky Frosted Header */}
+      <header className="sticky top-0 z-30 border-b border-zinc-200/75 dark:border-zinc-800/80 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-xl">
+        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4 sm:h-16 sm:px-6">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-100/75 dark:bg-zinc-900/90 px-3 py-1.5 text-[13px] font-medium text-zinc-700 dark:text-zinc-200 transition-all hover:bg-zinc-200/75 dark:hover:bg-zinc-800 active:scale-95"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>Back to Soundboard</span>
+          </Link>
+
+          <div className="hidden items-center gap-2 sm:flex">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-rose-500 to-amber-500 text-white shadow-xs">
+              <Radio className="h-3.5 w-3.5" strokeWidth={2.2} />
+            </span>
+            <span className="text-[13.5px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+              {config.eventTitle}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <a
+              href={REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-100/70 dark:bg-zinc-900/90 px-2.5 text-[12.5px] font-medium text-zinc-700 dark:text-zinc-200 transition-all hover:bg-zinc-200/70 dark:hover:bg-zinc-800 active:scale-95"
+            >
+              <Github className="h-4 w-4" />
+              <span className="hidden sm:inline">GitHub</span>
+            </a>
+            <AboutThemeToggle />
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto flex max-w-5xl flex-col gap-12 px-4 py-10 sm:gap-14 sm:px-6 sm:py-14">
+        {/* 1. Hero Section */}
+        <section className="relative overflow-hidden rounded-3xl border border-zinc-200/80 dark:border-zinc-800/90 bg-white/90 dark:bg-zinc-900/75 p-6 shadow-sm sm:p-10">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-gradient-to-br from-rose-500/15 via-amber-500/15 to-sky-500/10 blur-3xl"
+          />
+
+          <div className="relative z-10 max-w-3xl">
+            <div className="inline-flex items-center gap-2 rounded-full border border-rose-500/25 bg-rose-500/10 px-3 py-1 text-[12px] font-semibold text-rose-700 dark:text-rose-300">
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Case Study · Zero-Backend Web App</span>
+            </div>
+
+            <h1 className="mt-4 text-3xl font-bold tracking-tight text-zinc-950 dark:text-white sm:text-4xl lg:text-[42px] lg:leading-[1.12]">
+              Built to kill awkward party silences — zero YouTube tabs, zero lag.
+            </h1>
+
+            <p className="mt-4 text-[15.5px] leading-relaxed text-zinc-600 dark:text-zinc-300 sm:text-[16.5px]">
+              <strong>{config.eventTitle}</strong> is a config-driven Event
+              Soundboard &amp; Intermission Player engineered in Next.js and
+              TypeScript for live hosts on phones and laptops. Trigger instant
+              sound effects over background music with smooth auto-ducking,
+              jump directly to named song cues, and re-skin the entire app for
+              any future event by editing one JSON file.
+            </p>
+
+            <div className="mt-6 flex flex-wrap items-center gap-2.5">
+              <Link
+                href="/"
+                className="inline-flex h-11 items-center gap-2 rounded-xl bg-zinc-900 dark:bg-white px-5 text-[13.5px] font-semibold text-white dark:text-zinc-950 shadow-sm transition-all hover:opacity-90 active:scale-95"
+              >
+                <Volume2 className="h-4 w-4" />
+                <span>Open Live Soundboard</span>
+              </Link>
+              <a
+                href={REPO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-11 items-center gap-2 rounded-xl border border-zinc-200/90 dark:border-zinc-700/80 bg-zinc-100/80 dark:bg-zinc-800/80 px-4 text-[13.5px] font-semibold text-zinc-800 dark:text-zinc-100 transition-all hover:bg-zinc-200/80 dark:hover:bg-zinc-700 active:scale-95"
+              >
+                <Github className="h-4 w-4" />
+                <span>View Source on GitHub</span>
+                <ArrowUpRight className="h-3.5 w-3.5 opacity-70" />
+              </a>
+            </div>
+          </div>
+
+          {/* At-a-Glance Metric Strip (100% real project stats) */}
+          <div className="relative z-10 mt-8 grid grid-cols-2 gap-3 border-t border-zinc-200/75 dark:border-zinc-800/80 pt-6 sm:grid-cols-4">
+            <div className="rounded-2xl border border-zinc-200/75 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-950/60 p-3.5">
+              <div className="font-mono text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
+                0
+              </div>
+              <div className="mt-0.5 text-[12px] font-medium text-zinc-500 dark:text-zinc-400">
+                Backend Servers
+              </div>
+            </div>
+            <div className="rounded-2xl border border-zinc-200/75 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-950/60 p-3.5">
+              <div className="font-mono text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
+                0
+              </div>
+              <div className="mt-0.5 text-[12px] font-medium text-zinc-500 dark:text-zinc-400">
+                Env Vars / API Keys
+              </div>
+            </div>
+            <div className="rounded-2xl border border-zinc-200/75 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-950/60 p-3.5">
+              <div className="font-mono text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
+                1
+              </div>
+              <div className="mt-0.5 text-[12px] font-medium text-zinc-500 dark:text-zinc-400">
+                JSON Config File
+              </div>
+            </div>
+            <div className="rounded-2xl border border-zinc-200/75 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-950/60 p-3.5">
+              <div className="font-mono text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
+                {sfxCount} + {trackCount}
+              </div>
+              <div className="mt-0.5 text-[12px] font-medium text-zinc-500 dark:text-zinc-400">
+                SFX Pads + Intermission Slots
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 2. The Problem -> The Solution */}
+        <section>
+          <div className="mb-5">
+            <h2 className="text-[20px] font-bold tracking-tight text-zinc-950 dark:text-white sm:text-[22px]">
+              The Problem → The Solution
+            </h2>
+            <p className="mt-1 text-[14px] text-zinc-500 dark:text-zinc-400">
+              Hosting party games shouldn&apos;t feel like defusing a bomb across
+              ten browser tabs.
+            </p>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            {/* Before */}
+            <div className="rounded-2xl border border-rose-500/20 bg-white/90 dark:bg-zinc-900/80 p-5 sm:p-6">
+              <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400">
+                <XCircle className="h-5 w-5" />
+                <h3 className="text-[15px] font-semibold">
+                  Before: Tab-Juggling Chaos
+                </h3>
+              </div>
+              <ul className="mt-4 space-y-2.5 text-[13.5px] leading-relaxed text-zinc-600 dark:text-zinc-300">
+                <li className="flex items-start gap-2.5">
+                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500/70" />
+                  <span>
+                    Flipping through 10 browser tabs just to find a drumroll or
+                    wrong-answer buzzer after the joke already passed.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500/70" />
+                  <span>
+                    Surprise YouTube ads blasting mid-intermission or abrupt
+                    pauses killing the vibe between games.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500/70" />
+                  <span>
+                    Squinting at tiny web players on a phone screen that keeps
+                    auto-locking every 30 seconds.
+                  </span>
+                </li>
+              </ul>
+            </div>
+
+            {/* After */}
+            <div className="rounded-2xl border border-emerald-500/25 bg-white/90 dark:bg-zinc-900/80 p-5 sm:p-6">
+              <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
+                <CheckCircle2 className="h-5 w-5" />
+                <h3 className="text-[15px] font-semibold">
+                  After: One Thumb-Friendly Live Deck
+                </h3>
+              </div>
+              <ul className="mt-4 space-y-2.5 text-[13.5px] leading-relaxed text-zinc-600 dark:text-zinc-300">
+                <li className="flex items-start gap-2.5">
+                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
+                  <span>
+                    Dual-channel audio with instant single-channel SFX override,
+                    smooth 25% auto-ducking, and a clean 1.5s fade-out.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
+                  <span>
+                    Built-in MP3 intermission player with clickable named
+                    timestamp cues (Chorus, Beat Drop, Calm Outro) and auto-loop.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
+                  <span>
+                    Screen Wake Lock over HTTPS, Android haptic taps, Dark Mode
+                    for dim venues, and an always-pinned red{" "}
+                    <strong>Stop All</strong> panic button.
+                  </span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        {/* 3. How It Works: Tools, Stack & Exact Function */}
+        <section>
+          <div className="mb-5">
+            <h2 className="text-[20px] font-bold tracking-tight text-zinc-950 dark:text-white sm:text-[22px]">
+              How It Works — Stack &amp; Architecture
+            </h2>
+            <p className="mt-1 text-[14px] text-zinc-500 dark:text-zinc-400">
+              Every tool chosen intentionally to keep the bundle lean, fast, and
+              maintenance-free.
+            </p>
+          </div>
+
+          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+            {STACK_ITEMS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.name}
+                  className="flex flex-col rounded-2xl border border-zinc-200/80 dark:border-zinc-800/90 bg-white/90 dark:bg-zinc-900/80 p-4 shadow-xs"
+                >
+                  <div className="flex items-center gap-3">
+                    <span
+                      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${item.tint}`}
+                    >
+                      <Icon className="h-[18px] w-[18px]" />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="truncate text-[14px] font-semibold text-zinc-900 dark:text-zinc-50">
+                        {item.name}
+                      </h3>
+                      <p className="truncate text-[11.5px] font-medium text-zinc-500 dark:text-zinc-400">
+                        {item.role}
+                      </p>
+                    </div>
+                  </div>
+                  <p className="mt-3 text-[12.5px] leading-relaxed text-zinc-600 dark:text-zinc-300">
+                    {item.detail}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* 4. Real-Life Evolution Log (Since Day 1) */}
+        <section>
+          <div className="mb-5">
+            <h2 className="text-[20px] font-bold tracking-tight text-zinc-950 dark:text-white sm:text-[22px]">
+              Real-Life Evolution Log
+            </h2>
+            <p className="mt-1 text-[14px] text-zinc-500 dark:text-zinc-400">
+              From initial party-host scoping to live deployment — verified
+              against actual Git history.
+            </p>
+          </div>
+
+          <div className="rounded-3xl border border-zinc-200/80 dark:border-zinc-800/90 bg-white/90 dark:bg-zinc-900/75 p-5 sm:p-7">
+            <ol className="relative space-y-6 border-l border-zinc-200 dark:border-zinc-800 pl-6">
+              {TIMELINE.map((entry) => (
+                <li key={entry.title} className="relative">
+                  <span
+                    aria-hidden="true"
+                    className={[
+                      "absolute -left-[31px] top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full ring-4 ring-white dark:ring-zinc-900",
+                      entry.upcoming
+                        ? "bg-amber-500"
+                        : "bg-sky-500 dark:bg-sky-400",
+                    ].join(" ")}
+                  />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-[11.5px] font-semibold text-zinc-500 dark:text-zinc-400">
+                      {entry.date}
+                    </span>
+                    <span
+                      className={[
+                        "rounded-full px-2 py-0.5 font-mono text-[10.5px] font-semibold",
+                        entry.upcoming
+                          ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                          : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300",
+                      ].join(" ")}
+                    >
+                      {entry.badge}
+                    </span>
+                  </div>
+                  <h3 className="mt-1 text-[15px] font-semibold text-zinc-900 dark:text-zinc-50">
+                    {entry.title}
+                  </h3>
+                  <p className="mt-1 text-[13.5px] leading-relaxed text-zinc-600 dark:text-zinc-300">
+                    {entry.description}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* 5. Under the Hood: Favorite Engineering Touches */}
+        <section>
+          <div className="mb-5">
+            <h2 className="text-[20px] font-bold tracking-tight text-zinc-950 dark:text-white sm:text-[22px]">
+              Under the Hood — Engineering Highlights
+            </h2>
+            <p className="mt-1 text-[14px] text-zinc-500 dark:text-zinc-400">
+              Small details that separate a quick demo from a deck you trust in
+              front of a live crowd.
+            </p>
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-3">
+            {/* Touch 1: Auto-Ducking Visual Envelope */}
+            <div className="flex flex-col justify-between rounded-2xl border border-zinc-200/80 dark:border-zinc-800/90 bg-white/90 dark:bg-zinc-900/80 p-5">
+              <div>
+                <div className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500/12 text-sky-600 dark:text-sky-400">
+                  <Cpu className="h-[18px] w-[18px]" />
+                </div>
+                <h3 className="mt-3 text-[15px] font-semibold text-zinc-900 dark:text-zinc-50">
+                  Dual-Channel Auto-Ducking
+                </h3>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-zinc-600 dark:text-zinc-300">
+                  When an SFX fires in{" "}
+                  <code className="rounded bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 text-[11.5px]">
+                    auto-duck
+                  </code>{" "}
+                  mode, background music smoothly curves to{" "}
+                  <strong>25%</strong> over 140 ms, then ramps back to{" "}
+                  <strong>100%</strong> over 380 ms once the clip ends.
+                </p>
+              </div>
+
+              {/* Mini Volume Envelope Diagram */}
+              <div className="mt-4 rounded-xl border border-zinc-200/75 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/70 p-3">
+                <div className="mb-2 flex items-center justify-between font-mono text-[10px] text-zinc-500 dark:text-zinc-400">
+                  <span>100% Music</span>
+                  <span className="rounded bg-amber-500/15 px-1.5 py-0.5 font-semibold text-amber-700 dark:text-amber-300">
+                    SFX Active → 25%
+                  </span>
+                  <span>100%</span>
+                </div>
+                <div
+                  aria-hidden="true"
+                  className="flex h-14 items-end justify-between gap-1"
+                >
+                  {DUCK_ENVELOPE_BARS.map((bar, idx) => (
+                    <span
+                      key={idx}
+                      style={{ height: `${bar.h}%` }}
+                      className={[
+                        "flex-1 rounded-t-sm transition-all",
+                        bar.ducked
+                          ? "bg-amber-500/75 dark:bg-amber-400/80"
+                          : "bg-sky-500/75 dark:bg-sky-400/80",
+                      ].join(" ")}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Touch 2: Config-Driven Reusability */}
+            <div className="flex flex-col justify-between rounded-2xl border border-zinc-200/80 dark:border-zinc-800/90 bg-white/90 dark:bg-zinc-900/80 p-5">
+              <div>
+                <div className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/12 text-amber-600 dark:text-amber-400">
+                  <FileJson className="h-[18px] w-[18px]" />
+                </div>
+                <h3 className="mt-3 text-[15px] font-semibold text-zinc-900 dark:text-zinc-50">
+                  Config-Driven Reusability
+                </h3>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-zinc-600 dark:text-zinc-300">
+                  Turn this Christmas deck into a Birthday, Trivia Night, or Org
+                  Event deck in minutes by editing{" "}
+                  <code className="rounded bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 text-[11.5px]">
+                    src/data/sounds.json
+                  </code>{" "}
+                  — zero component edits required.
+                </p>
+              </div>
+
+              <pre className="mt-4 overflow-x-auto rounded-xl border border-zinc-200/75 dark:border-zinc-800 bg-zinc-950 p-3 font-mono text-[11px] leading-relaxed text-zinc-200">
+{`{
+  "eventTitle": "Trivia Night Live",
+  "sfxPads": [{ "id": "ding", "hotkey": "1" }],
+  "intermissionTracks": [{
+    "src": "/audio/lounge-break.mp3",
+    "cues": [{ "label": "Beat Drop", "time": 75 }]
+  }]
+}`}
+              </pre>
+            </div>
+
+            {/* Touch 3: Event-Proof Safety Nets */}
+            <div className="flex flex-col justify-between rounded-2xl border border-zinc-200/80 dark:border-zinc-800/90 bg-white/90 dark:bg-zinc-900/80 p-5">
+              <div>
+                <div className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-400">
+                  <ShieldCheck className="h-[18px] w-[18px]" />
+                </div>
+                <h3 className="mt-3 text-[15px] font-semibold text-zinc-900 dark:text-zinc-50">
+                  Event-Proof Safety Nets
+                </h3>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-zinc-600 dark:text-zinc-300">
+                  Designed around everything that usually goes wrong during live
+                  demos and parties:
+                </p>
+              </div>
+
+              <ul className="mt-4 space-y-2 rounded-xl border border-zinc-200/75 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/70 p-3 text-[12px] leading-snug text-zinc-600 dark:text-zinc-300">
+                <li>
+                  • <strong>Input-safe hotkeys:</strong> Typing in{" "}
+                  <em>Search SFX...</em> pauses shortcuts so you never blast an
+                  airhorn mid-search.
+                </li>
+                <li>
+                  • <strong>Linux-safe paths:</strong> Lowercase media paths &amp;
+                  graceful 404 toasts prevent live crashes.
+                </li>
+                <li>
+                  • <strong>Instant local drop:</strong> Drag any MP3 straight
+                  into browser memory mid-party with no redeploy.
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        {/* 6. Roadmap & Creator Card */}
+        <section className="grid gap-4 lg:grid-cols-[1fr_1.15fr]">
+          {/* Roadmap */}
+          <div className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800/90 bg-white/90 dark:bg-zinc-900/80 p-5 sm:p-6">
+            <div className="flex items-center gap-2 text-sky-600 dark:text-sky-400">
+              <Rocket className="h-5 w-5" />
+              <h2 className="text-[16px] font-bold tracking-tight text-zinc-950 dark:text-white">
+                What&apos;s Next (Roadmap)
+              </h2>
+            </div>
+            <ul className="mt-4 space-y-3 text-[13.5px] leading-relaxed text-zinc-600 dark:text-zinc-300">
+              <li className="flex items-start gap-2.5">
+                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-500" />
+                <span>
+                  <strong>Full PWA Installability:</strong> Web manifest &amp;
+                  offline asset caching for instant home-screen launch without
+                  Wi-Fi drops.
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-500" />
+                <span>
+                  <strong>Post-Christmas Live Audio Pack Tuning:</strong>{" "}
+                  Balancing real-world per-pad volumes and cue points after the
+                  live holiday party test.
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-500" />
+                <span>
+                  <strong>Reusable Event Preset Switcher:</strong> One-click
+                  presets (Christmas, Birthday, Trivia Night, Org Event) built
+                  on the same JSON schema.
+                </span>
+              </li>
+            </ul>
+          </div>
+
+          {/* Creator Card */}
+          <div className="flex flex-col justify-between rounded-2xl border border-zinc-200/80 dark:border-zinc-800/90 bg-white/90 dark:bg-zinc-900/80 p-5 sm:p-6">
+            <div>
+              <div className="flex items-center gap-3.5">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-500 via-indigo-500 to-rose-500 text-[15px] font-bold text-white shadow-sm">
+                  LS
+                </div>
+                <div>
+                  <h2 className="text-[16px] font-bold tracking-tight text-zinc-950 dark:text-white">
+                    Lebbeus Ryan V. Santos
+                  </h2>
+                  <p className="text-[12.5px] font-medium text-zinc-500 dark:text-zinc-400">
+                    BS Computer Science · Mapúa University
+                  </p>
+                </div>
+              </div>
+
+              <p className="mt-4 text-[13.5px] leading-relaxed text-zinc-600 dark:text-zinc-300">
+                Computer Science student and aspiring Data Scientist building
+                practical, user-first web tools that solve real everyday
+                friction cleanly — with minimal dependencies and thoughtful UX.
+              </p>
+            </div>
+
+            <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-zinc-200/75 dark:border-zinc-800/80 pt-4">
+              <Link
+                href="/"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-zinc-900 dark:bg-white px-4 text-[13px] font-semibold text-white dark:text-zinc-950 transition-all hover:opacity-90 active:scale-95"
+              >
+                <Volume2 className="h-4 w-4" />
+                <span>Try Live Deck</span>
+              </Link>
+              <a
+                href={REPO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-zinc-200/90 dark:border-zinc-700/80 bg-zinc-100/80 dark:bg-zinc-800/80 px-3.5 text-[13px] font-medium text-zinc-700 dark:text-zinc-200 transition-all hover:bg-zinc-200/80 dark:hover:bg-zinc-700 active:scale-95"
+              >
+                <Github className="h-4 w-4" />
+                <span>GitHub Repo</span>
+              </a>
+              <CopyLiveUrlButton />
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}

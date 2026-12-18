@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
+  ExternalLink,
   Film,
   ListMusic,
   Maximize2,
@@ -22,7 +23,7 @@ import {
   Tv,
   Upload,
 } from "lucide-react";
-import type { IntermissionTrack } from "@/types/audio";
+import type { IntermissionTrack, SpotifyPlaylistLink } from "@/types/audio";
 import { clamp, formatRemaining, formatTime } from "@/utils/format";
 
 interface IntermissionPlayerProps {
@@ -50,6 +51,7 @@ interface IntermissionPlayerProps {
   onToggleAutoNext: () => void;
   onAddLocalFiles: (files: FileList | File[]) => void;
   onRemoveLocalTrack: (trackId: string) => void;
+  spotifyPlaylists?: SpotifyPlaylistLink[];
   mediaEventHandlers: {
     onTimeUpdate: () => void;
     onLoadedMetadata: () => void;
@@ -85,6 +87,7 @@ export function IntermissionPlayer({
   onToggleAutoNext,
   onAddLocalFiles,
   onRemoveLocalTrack,
+  spotifyPlaylists = [],
   mediaEventHandlers,
 }: IntermissionPlayerProps) {
   const [isTvMode, setIsTvMode] = useState(false);
@@ -238,7 +241,7 @@ export function IntermissionPlayer({
             <Upload className="h-6 w-6" />
           </div>
           <p className="mt-3 text-[15px] font-semibold text-zinc-900 dark:text-white">
-            Drop .mp3 or .mp4 to play now
+            Drop .mp3 (or .mp4) to play now
           </p>
           <p className="mt-0.5 text-[12px] text-zinc-600 dark:text-zinc-300">
             Stored temporarily in browser memory · resets on refresh
@@ -264,7 +267,7 @@ export function IntermissionPlayer({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              title="Load a local .mp3 or .mp4 temporarily"
+              title="Load a local .mp3 (or .mp4) temporarily"
               className="inline-flex items-center gap-1 rounded-xl border border-zinc-200/80 dark:border-zinc-700/80 bg-zinc-100/80 dark:bg-zinc-800/80 px-2.5 py-1.5 text-[11.5px] font-medium text-zinc-700 dark:text-zinc-200 transition-all hover:bg-zinc-200/80 dark:hover:bg-zinc-700 active:scale-95"
             >
               <Plus className="h-3.5 w-3.5" />
@@ -436,7 +439,7 @@ export function IntermissionPlayer({
               className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-white/12 px-3 py-1.5 text-[12px] font-medium text-white backdrop-blur-md transition hover:bg-white/20 active:scale-95"
             >
               <Upload className="h-3.5 w-3.5" />
-              Drop or Pick Local .mp3 / .mp4
+              Drop or Pick Local .mp3
             </button>
           </div>
         )}
@@ -678,7 +681,7 @@ export function IntermissionPlayer({
           <div className="border-t border-zinc-200/75 dark:border-zinc-800/80 pt-3">
             <div className="mb-2 flex items-center justify-between text-[11.5px] font-medium text-zinc-500 dark:text-zinc-400">
               <span>Playlist ({tracks.length})</span>
-              <span className="text-[10.5px]">Drag & drop .mp3 / .mp4 here</span>
+              <span className="text-[10.5px]">Drag & drop .mp3 here</span>
             </div>
 
             <div className="max-h-44 space-y-1 overflow-y-auto pr-0.5">
@@ -750,6 +753,48 @@ export function IntermissionPlayer({
                   </div>
                 );
               })}
+            </div>
+          </div>
+        )}
+
+        {/* Optional Spotify Quick Launch (rendered only when playlists are configured) */}
+        {!isTvMode && spotifyPlaylists.length > 0 && (
+          <div className="border-t border-zinc-200/75 dark:border-zinc-800/80 pt-3">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-zinc-600 dark:text-zinc-300">
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-2 w-2 rounded-full bg-emerald-500"
+                />
+                Spotify Quick Launch
+              </span>
+              <span
+                title="External Spotify tabs play outside the in-app Auto-Duck and Stop All controls."
+                className="text-[10.5px] text-zinc-400 dark:text-zinc-500"
+              >
+                External tab · no Auto-Duck
+              </span>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {spotifyPlaylists.map((playlist) => (
+                <a
+                  key={playlist.id}
+                  href={playlist.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={`${playlist.title}${playlist.subtitle ? ` — ${playlist.subtitle}` : ""} (Opens in Spotify outside in-app Auto-Duck / Stop All)`}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11.5px] font-medium text-emerald-700 dark:text-emerald-300 transition-all hover:bg-emerald-500/18 active:scale-95"
+                >
+                  <span className="max-w-[170px] truncate">{playlist.title}</span>
+                  {playlist.subtitle && (
+                    <span className="hidden sm:inline text-[10.5px] opacity-75">
+                      · {playlist.subtitle}
+                    </span>
+                  )}
+                  <ExternalLink className="h-3 w-3 shrink-0 opacity-75" />
+                </a>
+              ))}
             </div>
           </div>
         )}
