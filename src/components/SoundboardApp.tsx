@@ -121,14 +121,17 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
     };
   }, []);
 
-  // Dynamic category pills generated from sounds.json
+  // Dynamic category pills generated only from categories present on SFX pads
   const categories = useMemo(() => {
+    const padCategorySet = new Set(
+      config.sfxPads.map((pad) => pad.category).filter(Boolean)
+    );
     const ordered: string[] = ["All"];
     const seen = new Set<string>(["All"]);
 
     if (config.categories) {
       for (const cat of config.categories) {
-        if (cat && !seen.has(cat)) {
+        if (cat && padCategorySet.has(cat) && !seen.has(cat)) {
           seen.add(cat);
           ordered.push(cat);
         }
@@ -367,9 +370,9 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
             </div>
           </div>
 
-          {/* Tactile Squircle Pad Grid (2-col mobile, 3-4 col desktop) */}
+          {/* Tactile Squircle Pad Grid (2-col mobile, clean 3x3 grid on desktop) */}
           {visiblePads.length > 0 ? (
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
               {visiblePads.map((pad) => (
                 <SoundPad
                   key={pad.id}

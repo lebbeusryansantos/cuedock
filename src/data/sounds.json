@@ -3,7 +3,6 @@
   "eventSubtitle": "Christmas Soundboard & Intermission Player",
   "categories": [
     "Reactions / SFX",
-    "Christmas",
     "Games",
     "General"
   ],
@@ -124,45 +123,6 @@
       "defaultVolume": 0.85,
       "fallbackPreset": "ding",
       "fallbackDurationSec": 1.4
-    },
-    {
-      "id": "jingle-bells",
-      "title": "Jingle Bells",
-      "subtitle": "Sleigh shake",
-      "category": "Christmas",
-      "src": "/audio/jingle-bells.mp3",
-      "hotkey": "Q",
-      "accentColor": "emerald",
-      "icon": "Bell",
-      "defaultVolume": 0.85,
-      "fallbackPreset": "bells",
-      "fallbackDurationSec": 2.0
-    },
-    {
-      "id": "ho-ho-ho",
-      "title": "Santa Ho Ho Ho",
-      "subtitle": "Festive entrance",
-      "category": "Christmas",
-      "src": "/audio/santa-ho-ho-ho.mp3",
-      "hotkey": "W",
-      "accentColor": "red",
-      "icon": "Gift",
-      "defaultVolume": 0.9,
-      "fallbackPreset": "chime",
-      "fallbackDurationSec": 2.2
-    },
-    {
-      "id": "festive-chime",
-      "title": "Snowflake Chime",
-      "subtitle": "Gift reveal transition",
-      "category": "Christmas",
-      "src": "/audio/snowflake-chime.mp3",
-      "hotkey": "E",
-      "accentColor": "violet",
-      "icon": "Snowflake",
-      "defaultVolume": 0.85,
-      "fallbackPreset": "chime",
-      "fallbackDurationSec": 1.9
     }
   ],
   "intermissionTracks": [

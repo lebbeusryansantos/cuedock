@@ -43,23 +43,23 @@ Click **`Mixer`** to open this panel (click the `×` icon or anywhere outside th
 | **`SFX Volume` slider** (`0%`–`100%`) | `85%` | Master volume for all sound effect pads. Adjusts currently playing sound effects live in real time. Saved under `soundboard:sfxVolume`. |
 | **`Player Volume` slider** (`0%`–`100%`) | `75%` | Master volume for the Intermission Player. Adjusts playing background music/video live in real time (while still respecting auto-ducking). Saved under `soundboard:playerVolume`. |
 | **`Placeholder Synth` switch** (`Play subtle tone if SFX file is missing`) | **ON** (`true`) | When ON, tapping a pad whose `.mp3` file has not been added yet plays a gentle synthesized tone via Web Audio API so you can still test progress bars, channel overrides, ducking, and `Stop All`. Turn OFF once all real `.mp3` files are loaded. Saved under `soundboard:fallbackSynth`. |
-| **`Keyboard Shortcuts` hint** *(desktop `md+` only)* | Read-only | Quick reminder showing `1–9, Q–E` Trigger SFX, `Space` Play/Pause, `Esc` Stop All. |
+| **`Keyboard Shortcuts` hint** *(desktop `md+` only)* | Read-only | Quick reminder showing `1–9` Trigger SFX, `Space` Play/Pause, `Esc` Stop All. |
 
 ---
 
 ### Left Pane — Soundboard Controls & Pads
 This is your live sound-effect trigger board:
 
-1. **Category Filter Pills** (`All`, `Reactions / SFX`, `Christmas`, `Games`, `General`):
-   - Generated **dynamically** from `src/data/sounds.json`. `All` is always first, followed by categories listed in `categories` and any extra category names used by pads.
-   - Tapping a category hides every pad outside that category—perfect for hiding seasonal `Christmas` pads during a future non-holiday event.
+1. **Category Filter Pills** (`All`, `Reactions / SFX`, `Games`, `General`):
+   - Generated **dynamically** from categories present on the configured SFX pads in `src/data/sounds.json` (so empty categories never appear). `All` is always first.
+   - Tapping a category hides every pad outside that category—perfect for switching between game-show cues and crowd reactions in one tap.
 2. **`Search SFX...` Bar**:
    - Filters pads in real time by **title**, **subtitle**, **category**, or **hotkey**.
    - Shows a quick clear (`×`) button once you type something.
    - If nothing matches, the grid displays **`No matching sound pads`** with a **`Reset filters`** button that restores `All` and clears the search box.
-3. **Each Sound Pad (Squircle Button)**:
+3. **Each Sound Pad (Squircle Button — 2-column mobile, clean 3×3 desktop grid):**
    - **Icon badge** (top-left): Color-tinted icon from Lucide React.
-   - **Desktop keycap badge** (top-right, shown on `md+` screens when idle): Displays the assigned keyboard key (e.g., `1`–`9`, `Q`, `W`, `E`).
+   - **Desktop keycap badge** (top-right, shown on `md+` screens when idle): Displays the assigned keyboard key (`1`–`9`).
    - **Title & Subtitle** (bottom): Bold pad name plus optional short hint (e.g., `Fail Trombone` / `Wah-wah-waaah`).
    - **While playing (Active State):**
      - A **glowing colored accent ring** surrounds the pad.
@@ -146,9 +146,9 @@ Below the `lg` breakpoint (`1024px`):
 Walk through these seven real-world scenarios to understand exactly what happens behind the scenes in `src/hooks/useAudioEngine.ts`.
 
 ### Scenario 1: Pressing a pad while nothing is playing
-1. Your phone optionally gives a quick 10 ms haptic tap (`navigator.vibrate(10)`).
-2. Web Audio is unlocked (`unlockWebAudio()`).
-3. The engine computes effective volume (`sfxVolume × pad.defaultVolume`), resets the pad's cached `HTMLAudioElement` to `0:00`, starts playback, and runs a 60 fps `requestAnimationFrame` loop to animate the pad's progress fill and remaining-time badge.
+1. **Audio fires first:** `useAudioEngine` synchronously resumes the shared `AudioContext` (if suspended) and starts a Web Audio `AudioBufferSourceNode` routed through an SFX `GainNode` at `source.start(0, startOffset)` — jumping straight past any leading dead silence encoded into the MP3!
+2. Your phone optionally gives a quick 10 ms haptic tap (`navigator.vibrate(10)`).
+3. A 60 fps `requestAnimationFrame` loop animates the pad's progress fill and remaining-time badge using the trimmed playable duration (`buffer.duration - startOffset`).
 4. When the clip finishes (`onended`), the pad resets cleanly to idle.
 
 ### Scenario 2: Pressing a *different* pad while an SFX is already playing (Single-Channel Override)
@@ -186,11 +186,12 @@ Every pad and track can define an optional `defaultVolume` (between `0.0` and `1
   - *Example (normal):* Master **Player Volume** = `75%` (`0.75`), `Christmas Aesthetic Lo-Fi` `defaultVolume` = `0.85`, not ducked (`1.0`), not fading (`1.0`) → `0.75 × 0.85 × 1 × 1 = 0.6375` (**63.8%**).
   - *Example (while auto-ducked by an SFX):* `0.75 × 0.85 × 0.25 × 1 = 0.1594` (**15.9%**).
 
-### Scenario 7: Preloading, Mobile Audio Unlock, Haptics & Placeholder Synth
-- **Preloading:** On page load, `useAudioEngine` creates one `HTMLAudioElement` per pad (`preload = "auto"`) in a `Map` cache. If a browser blocks preload before interaction, the very first tap or keypress (`pointerdown` / `keydown`) warms up any unloaded pads via `audio.load()`.
-- **Mobile Audio Unlock:** Mobile browsers (iOS Safari, Android Chrome) suspend Web Audio until a user taps the screen. The first tap/keypress calls `unlockWebAudio()`, resuming the shared `AudioContext`.
+### Scenario 7: Pre-Decoding, Auto Silence Trim, Mobile Audio Unlock, Haptics & Placeholder Synth
+- **Pre-Fetching & Web Audio `AudioBuffer` Decoding:** On page load, `useAudioEngine` fetches all 9 SFX `.mp3` files into memory and decodes them with `AudioContext.decodeAudioData()` (reusing one shared `AudioContext`). Playing from decoded RAM buffers eliminates cold `HTMLAudioElement` decode/seek lag (`HTMLAudioElement` is kept only as a safety fallback if decoding ever fails).
+- **Non-Destructive Leading Silence Trim:** Right after decoding each `AudioBuffer`, `detectLeadingSilenceOffset()` scans PCM samples for the first frame louder than `0.008` (~ `-42 dB`), subtracts a `10 ms` preroll margin so soft starts (`drumroll`, `applause`) never clip, and stores that offset so every tap triggers right at the real sound wave without modifying your `.mp3` files.
+- **Mobile Audio Unlock & Fast Tap Response:** The first tap/keypress unlocks the shared `AudioContext` (`unlockWebAudio()`) and decodes any buffered bytes deferred by strict mobile autoplay rules. Every `SoundPad` also uses `touch-action: manipulation` to remove legacy mobile tap delay without interfering with scrolling.
 - **Android Haptics:** Safely checks `typeof navigator.vibrate === "function"` inside a `try/catch`, so desktop browsers and iOS Safari silently skip it without errors.
-- **Placeholder Synth:** When an SFX file returns 404 or fails to decode, its path is recorded in `failedSrcRef` so future taps have zero network delay, a warning toast appears naming the missing file path, and (if **Placeholder Synth** is ON) `playFallbackSynth()` plays a gentle preset melody scaled by `0.22` master gain so the entire UI and auto-ducking can still be tested immediately.
+- **Placeholder Synth:** When an SFX file returns 404 or fails to load, its path is recorded in `failedSrcRef`, a warning toast appears naming the missing file path, and (if **Placeholder Synth** is ON) `playFallbackSynth()` plays a gentle preset melody scaled by `0.22` master gain so the entire UI and auto-ducking can still be tested immediately.
 
 ---
 
@@ -209,14 +210,11 @@ All keyboard listeners live in `src/hooks/useAudioEngine.ts` (case-insensitive f
 | `7` | Trigger visible SFX pad | **Wrong Answer Buzzer** (`Games`) |
 | `8` | Trigger visible SFX pad | **Cheer / Yay** (`General`) |
 | `9` | Trigger visible SFX pad | **Correct Ding** (`Games`) |
-| `Q` | Trigger visible SFX pad | **Jingle Bells** (`Christmas`) |
-| `W` | Trigger visible SFX pad | **Santa Ho Ho Ho** (`Christmas`) |
-| `E` | Trigger visible SFX pad | **Snowflake Chime** (`Christmas`) |
 | `Space` | Toggle Intermission Player | Plays or pauses the current Intermission track (and prevents the page from scrolling) |
 | `Esc` | **Stop All** (panic cut) | Instantly stops all SFX and pauses the Intermission Player |
 
 > **Why shortcuts automatically pause while typing:**
-> Before firing any shortcut, `handleKeyDown` checks whether `Ctrl`, `Cmd`/`Meta`, or `Alt` is held, and checks whether your cursor is inside an `<input>`, `<textarea>`, `<select>`, or `contentEditable` element. That way typing `"Q"` or pressing `Space` inside **`Search SFX...`** searches normally instead of blasting `Jingle Bells` or starting the music! Also note: hotkeys only fire for **currently visible** pads (matching the active category filter and search box), and key-hold repeats (`e.repeat`) are ignored on SFX pads so holding a key doesn't stutter audio.
+> Before firing any shortcut, `handleKeyDown` checks whether `Ctrl`, `Cmd`/`Meta`, or `Alt` is held, and checks whether your cursor is inside an `<input>`, `<textarea>`, `<select>`, or `contentEditable` element. That way typing `"1"` or pressing `Space` inside **`Search SFX...`** searches normally instead of triggering a pad or starting the music! Also note: hotkeys only fire for **currently visible** pads (matching the active category filter and search box), and key-hold repeats (`e.repeat`) are ignored on SFX pads so holding a key doesn't stutter audio.
 
 ---
 
@@ -613,26 +611,23 @@ npm run build
 
 ---
 
-### Tutorial 2: Add All 15 Starter `.mp3` Files (No `.mp4` Required)
-Vercel runs on Linux, which is **case-sensitive** (`Airhorn.mp3` will fail if `sounds.json` expects `airhorn.mp3`). All 15 starter sounds and intermission tracks are lightweight **`.mp3`** files inside `public/audio/` — no `.mp4` video files are required (`public/video/` is kept purely optional in case you ever choose to add or drop a video backdrop later):
+### Tutorial 2: All 9 SFX & 3 Intermission `.mp3` Files (No `.mp4` Required)
+Vercel runs on Linux, which is **case-sensitive** (`Airhorn.mp3` will fail if `sounds.json` expects `airhorn.mp3`). All 9 core SFX pads and 3 intermission tracks use lightweight **`.mp3`** files inside `public/audio/` — no `.mp4` video files are required (`public/video/` is kept purely optional in case you ever choose to add or drop a video backdrop later):
 
-| # | Pad / Track Name | Exact Folder & Filename to Add | Type |
+| # | Pad / Track Name | Exact Folder & Filename | Type |
 | :-: | :--- | :--- | :--- |
-| 1 | Laugh Track | `public/audio/laugh-track.mp3` | SFX Audio |
-| 2 | Fail Trombone | `public/audio/fail-trombone.mp3` | SFX Audio |
-| 3 | Drumroll | `public/audio/drumroll.mp3` | SFX Audio |
-| 4 | Ba-Dum-Tss | `public/audio/ba-dum-tss.mp3` | SFX Audio |
-| 5 | Applause | `public/audio/applause.mp3` | SFX Audio |
-| 6 | Airhorn | `public/audio/airhorn.mp3` | SFX Audio |
-| 7 | Wrong Answer Buzzer | `public/audio/wrong-answer-buzzer.mp3` | SFX Audio |
-| 8 | Cheer / Yay | `public/audio/cheer-yay.mp3` | SFX Audio |
-| 9 | Correct Ding | `public/audio/correct-ding.mp3` | SFX Audio |
-| 10 | Jingle Bells | `public/audio/jingle-bells.mp3` | SFX Audio |
-| 11 | Santa Ho Ho Ho | `public/audio/santa-ho-ho-ho.mp3` | SFX Audio |
-| 12 | Snowflake Chime | `public/audio/snowflake-chime.mp3` | SFX Audio |
-| 13 | Christmas Aesthetic Lo-Fi *(Main Christmas Soundtrack)* | `public/audio/christmas-aesthetic-lofi.mp3` | Intermission Audio |
-| 14 | Cozy Fireplace & Carols | `public/audio/cozy-fireplace-carols.mp3` | Intermission Audio |
-| 15 | Upbeat Holiday Jazz | `public/audio/upbeat-holiday-jazz.mp3` | Intermission Audio |
+| 1 | Laugh Track (`1`) | `public/audio/laugh-track.mp3` | SFX Audio |
+| 2 | Fail Trombone (`2`) | `public/audio/fail-trombone.mp3` | SFX Audio |
+| 3 | Drumroll (`3`) | `public/audio/drumroll.mp3` | SFX Audio |
+| 4 | Ba-Dum-Tss (`4`) | `public/audio/ba-dum-tss.mp3` | SFX Audio |
+| 5 | Applause (`5`) | `public/audio/applause.mp3` | SFX Audio |
+| 6 | Airhorn (`6`) | `public/audio/airhorn.mp3` | SFX Audio |
+| 7 | Wrong Answer Buzzer (`7`) | `public/audio/wrong-answer-buzzer.mp3` | SFX Audio |
+| 8 | Cheer / Yay (`8`) | `public/audio/cheer-yay.mp3` | SFX Audio |
+| 9 | Correct Ding (`9`) | `public/audio/correct-ding.mp3` | SFX Audio |
+| 10 | Christmas Aesthetic Lo-Fi *(Main Christmas Soundtrack)* | `public/audio/christmas-aesthetic-lofi.mp3` | Intermission Audio |
+| 11 | Cozy Fireplace & Carols | `public/audio/cozy-fireplace-carols.mp3` | Intermission Audio |
+| 12 | Upbeat Holiday Jazz | `public/audio/upbeat-holiday-jazz.mp3` | Intermission Audio |
 
 > **Tip:** Refresh the page after dropping new `.mp3` files so the browser clears its missing-file cache and plays your real audio immediately. Also, if you want quick-jump Spotify buttons beneath the playlist, paste playlist objects into `"spotifyPlaylists"` in `src/data/sounds.json`.
 
@@ -775,7 +770,7 @@ git push origin main
 | **No sound on the first tap on iPhone / Android** | Mobile browsers block audio until a direct user tap unlocks Web Audio, or the phone's physical Silent/Ringer switch (iPhone) is on. | Flip off the iPhone physical silent switch, raise media volume, and tap any pad once to unlock audio. |
 | **`Keep Awake` button is grayed out or won't stay active over local Wi-Fi** | The browser Screen Wake Lock API requires a secure **`https://`** context (or `localhost`). Accessing `http://192.168.x.x:3000` over local Wi-Fi is unencrypted HTTP, so browsers disable Wake Lock. | Use your deployed **`https://...vercel.app`** URL on phones and tablets—Wake Lock works automatically over HTTPS. |
 | **Dragged-in local songs disappear when I refresh the page** | On-the-fly files use temporary browser memory (`URL.createObjectURL`) so they never require uploading or redeploying. | This is expected behavior. To keep a song permanently, put it in `public/audio/` (or host it online), add it to `src/data/sounds.json`, and push to GitHub. |
-| **Keyboard shortcuts (`1–9`, `Q–E`, `Space`, `Esc`) don't trigger** | Your typing cursor is still focused inside the **`Search SFX...`** box, or the pad is currently hidden by a category filter. | Click anywhere outside the search box (or clear the search/select **`All`**), then press the shortcut again. |
+| **Keyboard shortcuts (`1–9`, `Space`, `Esc`) don't trigger** | Your typing cursor is still focused inside the **`Search SFX...`** box, or the pad is currently hidden by a category filter. | Click anywhere outside the search box (or clear the search/select **`All`**), then press the shortcut again. |
 | **GitHub rejects `git push` with "exceeds GitHub's file size limit of 100.00 MB"** | A large `.mp4` video was committed to Git. | Remove the oversized video from `public/video/`, host it externally (see [Tutorial 6](#tutorial-6-host-large-intermission-mp4-videos-externally)), paste its `https://` URL into `sounds.json`, and push again. |
 | **Pushing to GitHub doesn't trigger a Vercel redeploy** | Either the Git author email (`git config user.email`) isn't verified on your GitHub account, or Vercel's GitHub App doesn't have access to the repo. | Confirm your Git commit email is added & verified in GitHub Settings → Emails, and check Vercel Dashboard → Project → Settings → Git to confirm `lebbeusryansantos/event-soundboard` is connected. |
 | **Video plays audio only (black screen) or fails to load** | The `.mp4` uses an unsupported video codec (like HEVC/H.265 on desktop Chrome or AVI/MKV containers). | Re-export or convert the video to standard **H.264 (AVC) `.mp4`** with **AAC audio** (or `.webm`), and standard **`.mp3`** for audio files. |

@@ -11,7 +11,7 @@ export interface FallbackPlaybackHandle {
 
 let sharedCtx: AudioContext | null = null;
 
-function getAudioContext(): AudioContext | null {
+export function getSharedAudioContext(): AudioContext | null {
   if (typeof window === "undefined") return null;
   if (!sharedCtx) {
     const AudioCtx =
@@ -25,7 +25,7 @@ function getAudioContext(): AudioContext | null {
 }
 
 export function unlockWebAudio(): void {
-  const ctx = getAudioContext();
+  const ctx = getSharedAudioContext();
   if (!ctx) return;
   if (ctx.state === "suspended") {
     void ctx.resume().catch(() => {});
@@ -146,7 +146,7 @@ export function playFallbackSynth(
   volume = 0.8
 ): FallbackPlaybackHandle {
   const safeDuration = clamp(durationSec, 0.8, 4.0);
-  const ctx = getAudioContext();
+  const ctx = getSharedAudioContext();
 
   if (!ctx) {
     return {

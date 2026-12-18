@@ -21,7 +21,7 @@ export function SoundPad({ pad, activeSfx, onTrigger }: SoundPadProps) {
       onClick={() => onTrigger(pad)}
       aria-pressed={isActive}
       className={[
-        "group relative flex min-h-[104px] sm:min-h-[112px] w-full flex-col justify-between overflow-hidden rounded-2xl p-3.5 text-left select-none",
+        "group relative flex min-h-[104px] sm:min-h-[112px] w-full flex-col justify-between overflow-hidden rounded-2xl p-3.5 text-left select-none touch-manipulation",
         "border transition-all duration-150 ease-out active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500",
         "bg-white/90 dark:bg-zinc-900/85",
         isActive

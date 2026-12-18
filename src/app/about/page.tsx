@@ -80,9 +80,9 @@ const STACK_ITEMS = [
   },
   {
     name: "Web Audio API",
-    role: "Graceful fallback synthesizer",
+    role: "Zero-lag AudioBuffer SFX + synth",
     detail:
-      "Drives fallbackSynth.ts with 11 musical presets so every pad, progress bar, and auto-ducking curve can be tested before real MP3s are uploaded.",
+      "Pre-decodes all 9 SFX MP3s into RAM with automatic leading-silence skipping for instant zero-lag playback, plus powers fallbackSynth.ts.",
     icon: AudioLines,
     tint: "bg-violet-500/12 text-violet-600 dark:text-violet-400",
   },
@@ -148,10 +148,18 @@ const TIMELINE = [
   {
     date: "Dec 18, 2026",
     title: "MP3-Only Streamline, Spotify Quick-Jump & /about Showcase",
-    badge: "Current Release",
+    badge: "3e8416c",
     upcoming: false,
     description:
       "Switched default intermission config to lightweight .mp3 audio files, added optional Spotify Quick Launch pills (hidden when empty), and shipped this LinkedIn-ready /about case study.",
+  },
+  {
+    date: "Dec 18, 2026",
+    title: "9-Pad 3×3 Deck & Low-Latency Web Audio Engine",
+    badge: "Current Release",
+    upcoming: false,
+    description:
+      "Trimmed SFX to 9 real MP3 pads (1–9 hotkeys), diagnosed 159–1,952 ms of baked-in MP3 leading silence, and upgraded SFX playback to pre-decoded Web Audio AudioBuffers with automatic non-destructive silence trimming.",
   },
   {
     date: "Next Milestone",

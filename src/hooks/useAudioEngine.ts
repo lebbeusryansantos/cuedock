@@ -10,6 +10,7 @@ import type {
 } from "@/types/audio";
 import { clamp, describeMissingMediaPath } from "@/utils/format";
 import {
+  getSharedAudioContext,
   playFallbackSynth,
   unlockWebAudio,
   type FallbackPlaybackHandle,
@@ -26,6 +27,54 @@ const DUCK_LEVEL = 0.25;
 const DUCK_DOWN_MS = 140;
 const DUCK_UP_MS = 380;
 const FADE_OUT_MS = 1500;
+
+// Non-destructive leading silence trim settings (~ -42 dB threshold, 10 ms preroll)
+const SILENCE_AMPLITUDE_THRESHOLD = 0.008;
+const SILENCE_PREROLL_SEC = 0.01;
+
+interface DecodedSfxEntry {
+  buffer: AudioBuffer;
+  startOffset: number;
+  playableDuration: number;
+}
+
+/**
+ * Scans decoded PCM samples across all channels for the first frame whose
+ * absolute amplitude exceeds `threshold`, subtracts a short preroll margin so
+ * soft attacks (drumroll, applause) never clip, and returns the offset in seconds.
+ */
+function detectLeadingSilenceOffset(
+  buffer: AudioBuffer,
+  threshold = SILENCE_AMPLITUDE_THRESHOLD,
+  prerollSec = SILENCE_PREROLL_SEC
+): number {
+  const numChannels = buffer.numberOfChannels;
+  const totalFrames = buffer.length;
+  const sampleRate = buffer.sampleRate;
+  if (numChannels <= 0 || totalFrames <= 0 || sampleRate <= 0) return 0;
+
+  const channels: Float32Array[] = [];
+  for (let c = 0; c < numChannels; c++) {
+    channels.push(buffer.getChannelData(c));
+  }
+
+  let firstLoudFrame = -1;
+  for (let f = 0; f < totalFrames; f++) {
+    for (let c = 0; c < numChannels; c++) {
+      if (Math.abs(channels[c][f]) > threshold) {
+        firstLoudFrame = f;
+        break;
+      }
+    }
+    if (firstLoudFrame !== -1) break;
+  }
+
+  if (firstLoudFrame <= 0) return 0;
+
+  const rawOffsetSec = firstLoudFrame / sampleRate;
+  const maxSafeOffset = Math.max(0, buffer.duration - 0.05);
+  return clamp(rawOffsetSec - prerollSec, 0, maxSafeOffset);
+}
 
 interface UseAudioEngineParams {
   sfxPads: SoundPadItem[];
@@ -64,8 +113,24 @@ export function useAudioEngine({
 
   // Refs for real-time audio engine control without stale closures
   const mediaRef = useRef<HTMLVideoElement | null>(null);
-  const sfxCacheRef = useRef<Map<string, HTMLAudioElement>>(new Map());
+
+  // Low-latency Web Audio SFX caches
+  const rawBytesCacheRef = useRef<Map<string, ArrayBuffer>>(new Map());
+  const decodedSfxCacheRef = useRef<Map<string, DecodedSfxEntry>>(new Map());
+  const decodePromiseCacheRef = useRef<
+    Map<string, Promise<DecodedSfxEntry | null>>
+  >(new Map());
   const failedSrcRef = useRef<Set<string>>(new Set());
+  const decodeFailedSrcRef = useRef<Set<string>>(new Set());
+
+  // Legacy HTMLAudioElement fallback cache (used only if decodeAudioData fails)
+  const htmlAudioFallbackCacheRef = useRef<Map<string, HTMLAudioElement>>(
+    new Map()
+  );
+
+  // Currently playing SFX references
+  const activeBufferSourceRef = useRef<AudioBufferSourceNode | null>(null);
+  const activeSfxGainRef = useRef<GainNode | null>(null);
   const activeAudioElRef = useRef<HTMLAudioElement | null>(null);
   const activeAudioPadRef = useRef<SoundPadItem | null>(null);
   const activeFallbackRef = useRef<FallbackPlaybackHandle | null>(null);
@@ -226,11 +291,23 @@ export function useAudioEngine({
       // Ignore
     }
     const itemGain = activeAudioPadRef.current?.defaultVolume ?? 1;
+    const effective = clamp(clamped * itemGain, 0, 1);
+
+    if (activeSfxGainRef.current) {
+      const ctx = getSharedAudioContext();
+      if (ctx) {
+        activeSfxGainRef.current.gain.setTargetAtTime(
+          effective,
+          ctx.currentTime,
+          0.015
+        );
+      }
+    }
     if (activeAudioElRef.current) {
-      activeAudioElRef.current.volume = clamp(clamped * itemGain, 0, 1);
+      activeAudioElRef.current.volume = effective;
     }
     if (activeFallbackRef.current) {
-      activeFallbackRef.current.setVolume(clamp(clamped * itemGain, 0, 1));
+      activeFallbackRef.current.setVolume(effective);
     }
   }, []);
 
@@ -259,50 +336,126 @@ export function useAudioEngine({
     }
   }, []);
 
-  // Preload SFX audio elements & unlock audio on first user gesture
-  useEffect(() => {
-    const cache = sfxCacheRef.current;
-    for (const pad of sfxPads) {
-      if (!cache.has(pad.id)) {
-        const audio = new Audio();
-        audio.preload = "auto";
-        audio.src = pad.src;
-        audio.addEventListener("error", () => {
+  // Fetch & decode a single SFX pad into a ready-to-fire AudioBuffer + silence offset
+  const decodeSfxPad = useCallback(
+    (pad: SoundPadItem): Promise<DecodedSfxEntry | null> => {
+      const cached = decodedSfxCacheRef.current.get(pad.src);
+      if (cached) return Promise.resolve(cached);
+      if (failedSrcRef.current.has(pad.src)) return Promise.resolve(null);
+      if (decodeFailedSrcRef.current.has(pad.src)) return Promise.resolve(null);
+
+      const inflight = decodePromiseCacheRef.current.get(pad.src);
+      if (inflight) return inflight;
+
+      const task = (async (): Promise<DecodedSfxEntry | null> => {
+        try {
+          let bytes = rawBytesCacheRef.current.get(pad.src);
+          if (!bytes) {
+            const res = await fetch(pad.src, { cache: "force-cache" });
+            if (!res.ok) {
+              failedSrcRef.current.add(pad.src);
+              return null;
+            }
+            bytes = await res.arrayBuffer();
+            rawBytesCacheRef.current.set(pad.src, bytes);
+          }
+
+          const ctx = getSharedAudioContext();
+          if (!ctx) return null;
+
+          try {
+            // Slice copies the buffer so decodeAudioData never detaches our cached bytes
+            const decodedBuffer = await ctx.decodeAudioData(bytes.slice(0));
+            const startOffset = detectLeadingSilenceOffset(decodedBuffer);
+            const playableDuration = Math.max(
+              0.05,
+              decodedBuffer.duration - startOffset
+            );
+            const entry: DecodedSfxEntry = {
+              buffer: decodedBuffer,
+              startOffset,
+              playableDuration,
+            };
+            decodedSfxCacheRef.current.set(pad.src, entry);
+            return entry;
+          } catch {
+            // File exists, but Web Audio failed to decode; allow HTMLAudioElement fallback
+            decodeFailedSrcRef.current.add(pad.src);
+            return null;
+          }
+        } catch {
           failedSrcRef.current.add(pad.src);
-        });
-        cache.set(pad.id, audio);
+          return null;
+        } finally {
+          decodePromiseCacheRef.current.delete(pad.src);
+        }
+      })();
+
+      decodePromiseCacheRef.current.set(pad.src, task);
+      return task;
+    },
+    []
+  );
+
+  // Pre-fetch & decode all SFX buffers on initial load, and ensure mobile unlock on first gesture
+  useEffect(() => {
+    let cancelled = false;
+
+    for (const pad of sfxPads) {
+      if (!cancelled) {
+        void decodeSfxPad(pad);
       }
     }
 
     const handleFirstGesture = () => {
       unlockWebAudio();
-      // Gently warm up preloading for pads not marked failed
-      cache.forEach((audio, id) => {
-        const pad = sfxPads.find((p) => p.id === id);
-        if (pad && !failedSrcRef.current.has(pad.src) && audio.readyState === 0) {
-          try {
-            audio.load();
-          } catch {
-            // Ignore browser preload restrictions
-          }
+      // Decode any pads that were fetched before AudioContext was permitted
+      for (const pad of sfxPads) {
+        if (
+          !decodedSfxCacheRef.current.has(pad.src) &&
+          !failedSrcRef.current.has(pad.src) &&
+          !decodeFailedSrcRef.current.has(pad.src)
+        ) {
+          void decodeSfxPad(pad);
         }
-      });
+      }
     };
 
     window.addEventListener("pointerdown", handleFirstGesture, { once: true });
     window.addEventListener("keydown", handleFirstGesture, { once: true });
 
     return () => {
+      cancelled = true;
       window.removeEventListener("pointerdown", handleFirstGesture);
       window.removeEventListener("keydown", handleFirstGesture);
     };
-  }, [sfxPads]);
+  }, [sfxPads, decodeSfxPad]);
 
   const stopSfxInternal = useCallback(
     (options: { restoreDuck: boolean }) => {
       if (sfxRafRef.current !== null) {
         cancelAnimationFrame(sfxRafRef.current);
         sfxRafRef.current = null;
+      }
+
+      if (activeBufferSourceRef.current) {
+        try {
+          activeBufferSourceRef.current.onended = null;
+          activeBufferSourceRef.current.stop();
+          activeBufferSourceRef.current.disconnect();
+        } catch {
+          // Source may have already finished
+        }
+        activeBufferSourceRef.current = null;
+      }
+
+      if (activeSfxGainRef.current) {
+        try {
+          activeSfxGainRef.current.disconnect();
+        } catch {
+          // Ignore
+        }
+        activeSfxGainRef.current = null;
       }
 
       if (activeAudioElRef.current) {
@@ -395,56 +548,13 @@ export function useAudioEngine({
     [stopSfxInternal]
   );
 
-  const playSfx = useCallback(
-    (pad: SoundPadItem) => {
-      // Tactile haptic feedback on supported mobile devices (Android)
-      if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
-        try {
-          navigator.vibrate(10);
-        } catch {
-          // Fail silently
-        }
-      }
-
-      unlockWebAudio();
-
-      const token = ++sfxPlayTokenRef.current;
-
-      // Single-channel override: stop previous SFX without bouncing duck back up
-      stopSfxInternal({ restoreDuck: false });
-
-      // Apply dual-channel behavior to Intermission Player
-      const mediaEl = mediaRef.current;
-      if (channelModeRef.current === "strict-cut") {
-        cancelFadeAnimation();
-        if (mediaEl && !mediaEl.paused) {
-          mediaEl.pause();
-          setIsPlayerPlaying(false);
-        }
-        duckMultiplierRef.current = 1;
-        setIsPlayerDucked(false);
-        applyPlayerVolume();
-      } else if (mediaEl && !mediaEl.paused) {
-        animateDuck(DUCK_LEVEL, DUCK_DOWN_MS);
-      }
-
-      const effectiveVol = clamp(
-        sfxVolumeRef.current * (pad.defaultVolume ?? 1),
-        0,
-        1
-      );
-
-      // If we already know this file is missing, immediately run graceful fallback
-      if (failedSrcRef.current.has(pad.src)) {
-        triggerFallbackForPad(pad, token, effectiveVol);
-        return;
-      }
-
-      let audio = sfxCacheRef.current.get(pad.id);
+  const playHtmlAudioFallback = useCallback(
+    (pad: SoundPadItem, token: number, effectiveVol: number) => {
+      let audio = htmlAudioFallbackCacheRef.current.get(pad.id);
       if (!audio) {
         audio = new Audio(pad.src);
         audio.preload = "auto";
-        sfxCacheRef.current.set(pad.id, audio);
+        htmlAudioFallbackCacheRef.current.set(pad.id, audio);
       } else if (audio.src && !audio.src.endsWith(pad.src)) {
         audio.src = pad.src;
       }
@@ -507,18 +617,184 @@ export function useAudioEngine({
             if (sfxPlayTokenRef.current !== token) return;
             const errName =
               err instanceof DOMException ? err.name : (err as Error)?.name;
-            if (errName === "AbortError") {
-              return;
-            }
+            if (errName === "AbortError") return;
             failedSrcRef.current.add(pad.src);
             triggerFallbackForPad(pad, token, effectiveVol);
           });
       }
     },
+    [stopSfxInternal, triggerFallbackForPad]
+  );
+
+  const startDecodedBufferPlayback = useCallback(
+    (
+      pad: SoundPadItem,
+      decoded: DecodedSfxEntry,
+      ctx: AudioContext,
+      token: number,
+      effectiveVol: number
+    ) => {
+      // Fire audio immediately via AudioBufferSourceNode -> GainNode -> destination
+      const source = ctx.createBufferSource();
+      source.buffer = decoded.buffer;
+
+      const gainNode = ctx.createGain();
+      gainNode.gain.setValueAtTime(effectiveVol, ctx.currentTime);
+
+      source.connect(gainNode);
+      gainNode.connect(ctx.destination);
+
+      const startCtxTime = ctx.currentTime;
+      const startWallMs = performance.now();
+      source.start(0, decoded.startOffset);
+
+      activeBufferSourceRef.current = source;
+      activeSfxGainRef.current = gainNode;
+      activeAudioPadRef.current = pad;
+
+      source.onended = () => {
+        if (sfxPlayTokenRef.current !== token) return;
+        stopSfxInternal({ restoreDuck: true });
+      };
+
+      const playableDuration = decoded.playableDuration;
+      setActiveSfx({
+        id: pad.id,
+        title: pad.title,
+        currentTime: 0,
+        duration: playableDuration,
+        progress: 0,
+        isFallback: false,
+      });
+
+      const tick = (nowMs: number) => {
+        if (sfxPlayTokenRef.current !== token) return;
+        const ctxElapsed = Math.max(0, ctx.currentTime - startCtxTime);
+        const wallElapsed = Math.max(0, (nowMs - startWallMs) / 1000);
+        const elapsed = ctx.state === "running" ? ctxElapsed : wallElapsed;
+
+        if (elapsed >= playableDuration) {
+          stopSfxInternal({ restoreDuck: true });
+          return;
+        }
+        setActiveSfx({
+          id: pad.id,
+          title: pad.title,
+          currentTime: elapsed,
+          duration: playableDuration,
+          progress: clamp(elapsed / playableDuration, 0, 1),
+          isFallback: false,
+        });
+        sfxRafRef.current = requestAnimationFrame(tick);
+      };
+
+      sfxRafRef.current = requestAnimationFrame(tick);
+    },
+    [stopSfxInternal]
+  );
+
+  const applyChannelModeForSfxStart = useCallback(() => {
+    const mediaEl = mediaRef.current;
+    if (channelModeRef.current === "strict-cut") {
+      cancelFadeAnimation();
+      if (mediaEl && !mediaEl.paused) {
+        mediaEl.pause();
+        setIsPlayerPlaying(false);
+      }
+      duckMultiplierRef.current = 1;
+      setIsPlayerDucked(false);
+      applyPlayerVolume();
+    } else if (mediaEl && !mediaEl.paused) {
+      animateDuck(DUCK_LEVEL, DUCK_DOWN_MS);
+    }
+  }, [animateDuck, applyPlayerVolume, cancelFadeAnimation]);
+
+  const playSfx = useCallback(
+    (pad: SoundPadItem) => {
+      // 1. AUDIO FIRST: synchronously unlock/resume AudioContext & cut prior SFX
+      const ctx = getSharedAudioContext();
+      if (ctx && ctx.state === "suspended") {
+        void ctx.resume().catch(() => {});
+      }
+
+      const token = ++sfxPlayTokenRef.current;
+
+      // Single-channel override: stop previous SFX without bouncing duck back up
+      stopSfxInternal({ restoreDuck: false });
+
+      const effectiveVol = clamp(
+        sfxVolumeRef.current * (pad.defaultVolume ?? 1),
+        0,
+        1
+      );
+
+      // Fast path: AudioBuffer already decoded in RAM -> fire synchronously with zero await
+      const cachedDecoded = decodedSfxCacheRef.current.get(pad.src);
+      if (cachedDecoded && ctx) {
+        startDecodedBufferPlayback(pad, cachedDecoded, ctx, token, effectiveVol);
+        // 2. UI / Channel / Haptics second
+        applyChannelModeForSfxStart();
+        if (
+          typeof navigator !== "undefined" &&
+          typeof navigator.vibrate === "function"
+        ) {
+          try {
+            navigator.vibrate(10);
+          } catch {
+            // Fail silently
+          }
+        }
+        return;
+      }
+
+      // Non-fast paths (missing file, HTMLAudio fallback, or initial decode still in flight)
+      applyChannelModeForSfxStart();
+      if (
+        typeof navigator !== "undefined" &&
+        typeof navigator.vibrate === "function"
+      ) {
+        try {
+          navigator.vibrate(10);
+        } catch {
+          // Fail silently
+        }
+      }
+
+      if (failedSrcRef.current.has(pad.src)) {
+        triggerFallbackForPad(pad, token, effectiveVol);
+        return;
+      }
+
+      if (decodeFailedSrcRef.current.has(pad.src) || !ctx) {
+        playHtmlAudioFallback(pad, token, effectiveVol);
+        return;
+      }
+
+      // Initial fetch/decode is still completing -> play immediately once ready
+      void decodeSfxPad(pad).then((decoded) => {
+        if (sfxPlayTokenRef.current !== token) return;
+        if (decoded) {
+          const liveCtx = getSharedAudioContext();
+          if (liveCtx) {
+            if (liveCtx.state === "suspended") {
+              void liveCtx.resume().catch(() => {});
+            }
+            startDecodedBufferPlayback(pad, decoded, liveCtx, token, effectiveVol);
+            return;
+          }
+        }
+        if (failedSrcRef.current.has(pad.src)) {
+          triggerFallbackForPad(pad, token, effectiveVol);
+        } else {
+          playHtmlAudioFallback(pad, token, effectiveVol);
+        }
+      });
+    },
     [
-      animateDuck,
-      applyPlayerVolume,
-      cancelFadeAnimation,
+      applyChannelModeForSfxStart,
+      decodeSfxPad,
+      playHtmlAudioFallback,
+      startDecodedBufferPlayback,
       stopSfxInternal,
       triggerFallbackForPad,
     ]
@@ -677,7 +953,10 @@ export function useAudioEngine({
 
   // Instant Panic Stop All
   const stopAll = useCallback(() => {
-    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+    if (
+      typeof navigator !== "undefined" &&
+      typeof navigator.vibrate === "function"
+    ) {
       try {
         navigator.vibrate([15, 25, 15]);
       } catch {
@@ -717,7 +996,6 @@ export function useAudioEngine({
 
     if (pendingAutoPlayRef.current) {
       pendingAutoPlayRef.current = false;
-      // Load new src and start playing
       mediaEl.load();
       void playIntermission();
     }
@@ -852,6 +1130,13 @@ export function useAudioEngine({
       if (sfxRafRef.current !== null) cancelAnimationFrame(sfxRafRef.current);
       if (duckRafRef.current !== null) cancelAnimationFrame(duckRafRef.current);
       if (fadeRafRef.current !== null) cancelAnimationFrame(fadeRafRef.current);
+      if (activeBufferSourceRef.current) {
+        try {
+          activeBufferSourceRef.current.stop();
+        } catch {
+          // Ignore
+        }
+      }
       if (activeFallbackRef.current) activeFallbackRef.current.stop();
       if (activeAudioElRef.current) activeAudioElRef.current.pause();
     };

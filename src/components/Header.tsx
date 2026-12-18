@@ -350,7 +350,7 @@ export function Header({
                 <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-zinc-600 dark:text-zinc-300">
                   <span>
                     <kbd className="rounded bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 font-mono text-[10px]">
-                      1–9, Q–E
+                      1–9
                     </kbd>{" "}
                     Trigger SFX
                   </span>
