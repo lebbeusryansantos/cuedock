@@ -24,7 +24,6 @@ import type { IntermissionTrack, SpotifyPlaylistLink } from "@/types/audio";
 import { clamp, formatRemaining, formatTime } from "@/utils/format";
 
 interface IntermissionPlayerProps {
-  mediaRef: React.RefObject<HTMLAudioElement | null>;
   tracks: IntermissionTrack[];
   currentTrack: IntermissionTrack | null;
   currentTrackIndex: number;
@@ -51,18 +50,9 @@ interface IntermissionPlayerProps {
   onAddLocalFiles: (files: FileList | File[]) => void;
   onRemoveLocalTrack: (trackId: string) => void;
   spotifyPlaylists?: SpotifyPlaylistLink[];
-  mediaEventHandlers: {
-    onTimeUpdate: () => void;
-    onLoadedMetadata: () => void;
-    onPlay: () => void;
-    onPause: () => void;
-    onEnded: () => void;
-    onError: () => void;
-  };
 }
 
 export function IntermissionPlayer({
-  mediaRef,
   tracks,
   currentTrack,
   currentTrackIndex,
@@ -89,7 +79,6 @@ export function IntermissionPlayer({
   onAddLocalFiles,
   onRemoveLocalTrack,
   spotifyPlaylists = [],
-  mediaEventHandlers,
 }: IntermissionPlayerProps) {
   const [isDraggingOver, setIsDraggingOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -142,14 +131,6 @@ export function IntermissionPlayer({
       aria-label="Audio queue player"
       className="relative flex flex-col overflow-hidden rounded-3xl border border-zinc-200/80 dark:border-zinc-800/90 bg-white/90 dark:bg-zinc-900/85 shadow-sm"
     >
-      {/* Pure HTML5 Audio Element (strictly zero video) */}
-      <audio
-        ref={mediaRef}
-        src={currentTrack?.src}
-        preload="metadata"
-        {...mediaEventHandlers}
-      />
-
       {/* Hidden local audio-only file picker (supports selecting multiple files) */}
       <input
         ref={fileInputRef}

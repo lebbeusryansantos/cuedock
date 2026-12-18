@@ -23,6 +23,7 @@ import {
   XCircle,
 } from "lucide-react";
 import {
+  AboutFloatingControls,
   AboutThemeToggle,
   CopyLiveUrlButton,
 } from "@/components/AboutClientControls";
@@ -89,10 +90,10 @@ const STACK_ITEMS = [
     tint: "bg-violet-500/12 text-violet-600 dark:text-violet-400",
   },
   {
-    name: "HTML5 Audio + Wake Lock + Vibration",
-    role: "Native device ergonomics",
+    name: "HTML5 Audio + Media Session + Wake Lock",
+    role: "Background & lock-screen playback",
     detail:
-      "Powers the dual-channel audio queue, keeps host phones awake over HTTPS (Screen Wake Lock API), and adds subtle Android tap haptics.",
+      "Routes soundtracks natively to device output with full Media Session Lock Screen controls, native loop sync for locked iPads, Screen Wake Lock over HTTPS, and Android haptics.",
     icon: Smartphone,
     tint: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
   },
@@ -174,10 +175,18 @@ const TIMELINE = [
   {
     date: "Dec 18, 2026",
     title: "Structured Audio Library (sfx/ & soundtracks/)",
-    badge: "Current Release",
+    badge: "e8a6acb",
     upcoming: false,
     description:
       "Reorganized public/audio/ into clean Linux/Vercel-safe subfolders — sfx/reactions, sfx/hype, sfx/games, and soundtracks — removed redundant .gitkeep files, and verified 1-to-1 case-sensitive path integrity across all 10 audio assets.",
+  },
+  {
+    date: "Dec 18, 2026",
+    title: "Persistent Cross-Route Audio & iPad Lock-Screen Support",
+    badge: "Current Release",
+    upcoming: false,
+    description:
+      "Hoisted the audio engine into a root AudioEngineProvider so music keeps playing across / and /about, added full Media Session Lock Screen / Control Center controls + native single-track looping for locked iPads, clean pagehide shutdown on tab close, and floating Now Playing + Back to Top controls on /about.",
   },
   {
     date: "Next Milestone",
@@ -247,7 +256,7 @@ export default function AboutPage() {
         </div>
       </header>
 
-      <main className="mx-auto flex max-w-5xl flex-col gap-12 px-4 py-10 sm:gap-14 sm:px-6 sm:py-14">
+      <main className="mx-auto flex max-w-5xl flex-col gap-12 px-4 pb-28 pt-10 sm:gap-14 sm:px-6 sm:pb-32 sm:pt-14">
         {/* 1. Hero Section */}
         <section className="relative overflow-hidden rounded-3xl border border-zinc-200/80 dark:border-zinc-800/90 bg-white/90 dark:bg-zinc-900/75 p-6 shadow-sm sm:p-10">
           <div
@@ -719,6 +728,8 @@ export default function AboutPage() {
           </div>
         </section>
       </main>
+
+      <AboutFloatingControls />
     </div>
   );
 }

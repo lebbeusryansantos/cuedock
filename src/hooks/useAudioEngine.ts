@@ -99,6 +99,7 @@ interface UseAudioEngineParams {
   visibleSfxPads: SoundPadItem[];
   tracks: IntermissionTrack[];
   onToast: (toast: Omit<ToastMessage, "id">) => void;
+  onBeforeShutdown?: () => void;
 }
 
 export function useAudioEngine({
@@ -106,6 +107,7 @@ export function useAudioEngine({
   visibleSfxPads,
   tracks,
   onToast,
+  onBeforeShutdown,
 }: UseAudioEngineParams) {
   // Channel & volume settings
   const [channelMode, setChannelModeState] = useState<ChannelMode>("auto-duck");
@@ -122,9 +124,12 @@ export function useAudioEngine({
   // Active SFX state
   const [activeSfx, setActiveSfx] = useState<ActiveSfxState | null>(null);
 
-  // Audio Queue Player state (strictly audio-only)
+  // Audio Queue Player state (strictly native HTML5 <audio> for background/lock-screen playback)
   const [currentTrackIndex, setCurrentTrackIndex] = useState<number>(0);
   const [isPlayerPlaying, setIsPlayerPlaying] = useState<boolean>(false);
+  const [mediaSessionState, setMediaSessionState] = useState<
+    "none" | "playing" | "paused"
+  >("none");
   const [isPlayerDucked, setIsPlayerDucked] = useState<boolean>(false);
   const [isFadingOut, setIsFadingOut] = useState<boolean>(false);
   const [playerCurrentTime, setPlayerCurrentTime] = useState<number>(0);
@@ -166,8 +171,9 @@ export function useAudioEngine({
   const fadeMultiplierRef = useRef<number>(1);
   const fadeRafRef = useRef<number | null>(null);
 
-  // Shuffle back-history stack (stores previously played track indices)
+  // Shuffle back-history stack & throttled Media Session position timer
   const playHistoryRef = useRef<number[]>([]);
+  const lastPositionSyncMsRef = useRef<number>(0);
 
   const channelModeRef = useRef(channelMode);
   const sfxVolumeRef = useRef(sfxVolume);
@@ -183,6 +189,7 @@ export function useAudioEngine({
   const pendingAutoPlayRef = useRef(false);
   const pendingSeekRef = useRef<number | null>(null);
   const onToastRef = useRef(onToast);
+  const onBeforeShutdownRef = useRef(onBeforeShutdown);
 
   channelModeRef.current = channelMode;
   sfxVolumeRef.current = sfxVolume;
@@ -196,6 +203,7 @@ export function useAudioEngine({
   autoNextRef.current = autoNext;
   visiblePadsRef.current = visibleSfxPads;
   onToastRef.current = onToast;
+  onBeforeShutdownRef.current = onBeforeShutdown;
 
   const currentTrack: IntermissionTrack | null =
     tracks[currentTrackIndex] ?? tracks[0] ?? null;
@@ -238,6 +246,48 @@ export function useAudioEngine({
       }
     } catch {
       // Ignore storage access errors
+    }
+  }, []);
+
+  // Safely push current position/duration to OS Lock Screen / Control Center
+  const syncMediaSessionPosition = useCallback((force = false) => {
+    if (
+      typeof navigator === "undefined" ||
+      !("mediaSession" in navigator) ||
+      typeof navigator.mediaSession.setPositionState !== "function"
+    ) {
+      return;
+    }
+
+    const now = performance.now();
+    if (!force && now - lastPositionSyncMsRef.current < 900) return;
+
+    const mediaEl = mediaRef.current;
+    if (!mediaEl) return;
+
+    const dur = mediaEl.duration;
+    const pos = mediaEl.currentTime;
+    if (
+      !Number.isFinite(dur) ||
+      dur <= 0 ||
+      !Number.isFinite(pos) ||
+      pos < 0
+    ) {
+      return;
+    }
+
+    try {
+      navigator.mediaSession.setPositionState({
+        duration: dur,
+        playbackRate:
+          Number.isFinite(mediaEl.playbackRate) && mediaEl.playbackRate > 0
+            ? mediaEl.playbackRate
+            : 1,
+        position: clamp(pos, 0, dur),
+      });
+      lastPositionSyncMsRef.current = now;
+    } catch {
+      // Some browsers throw if metadata/duration is still settling
     }
   }, []);
 
@@ -416,7 +466,6 @@ export function useAudioEngine({
           if (!ctx) return null;
 
           try {
-            // Slice copies the buffer so decodeAudioData never detaches our cached bytes
             const decodedBuffer = await ctx.decodeAudioData(bytes.slice(0));
             const startOffset = detectLeadingSilenceOffset(decodedBuffer);
             const playableDuration = Math.max(
@@ -432,7 +481,6 @@ export function useAudioEngine({
             updatePadStatus(pad.id, "ready");
             return entry;
           } catch {
-            // File exists, but Web Audio failed to decode; allow HTMLAudioElement fallback
             decodeFailedSrcRef.current.add(pad.src);
             updatePadStatus(pad.id, "ready");
             return null;
@@ -458,7 +506,6 @@ export function useAudioEngine({
 
     const handleFirstGesture = () => {
       unlockWebAudio();
-      // Catch up any pad whose decode waited on first user gesture on strict mobile browsers
       void Promise.allSettled(
         sfxPads
           .filter(
@@ -748,6 +795,7 @@ export function useAudioEngine({
       if (mediaEl && !mediaEl.paused) {
         mediaEl.pause();
         setIsPlayerPlaying(false);
+        setMediaSessionState("paused");
       }
       duckMultiplierRef.current = 1;
       setIsPlayerDucked(false);
@@ -843,7 +891,7 @@ export function useAudioEngine({
     ]
   );
 
-  // Audio Queue Player controls
+  // Audio Queue Player controls (native <audio> element directly to device output)
   const playIntermission = useCallback(async () => {
     const mediaEl = mediaRef.current;
     const track =
@@ -853,16 +901,20 @@ export function useAudioEngine({
     unlockWebAudio();
     cancelFadeAnimation();
     setPlayerError(null);
+    mediaEl.loop = loopTrackRef.current;
     applyPlayerVolume();
 
     try {
       await mediaEl.play();
       setIsPlayerPlaying(true);
+      setMediaSessionState("playing");
+      syncMediaSessionPosition(true);
     } catch (err: unknown) {
       const errName =
         err instanceof DOMException ? err.name : (err as Error)?.name;
       if (errName === "AbortError") return;
       setIsPlayerPlaying(false);
+      setMediaSessionState("none");
       const missingPath = describeMissingMediaPath(track.src);
       setPlayerError(missingPath);
       onToastRef.current({
@@ -873,7 +925,7 @@ export function useAudioEngine({
         tone: "warning",
       });
     }
-  }, [applyPlayerVolume, cancelFadeAnimation]);
+  }, [applyPlayerVolume, cancelFadeAnimation, syncMediaSessionPosition]);
 
   const pauseIntermission = useCallback(() => {
     cancelFadeAnimation();
@@ -882,7 +934,9 @@ export function useAudioEngine({
       mediaEl.pause();
     }
     setIsPlayerPlaying(false);
-  }, [cancelFadeAnimation]);
+    setMediaSessionState("paused");
+    syncMediaSessionPosition(true);
+  }, [cancelFadeAnimation, syncMediaSessionPosition]);
 
   const togglePlayIntermission = useCallback(() => {
     const mediaEl = mediaRef.current;
@@ -911,6 +965,7 @@ export function useAudioEngine({
         if (mediaEl.readyState >= 1) {
           mediaEl.currentTime = clamped;
           pendingSeekRef.current = null;
+          syncMediaSessionPosition(true);
         } else {
           pendingSeekRef.current = clamped;
         }
@@ -923,7 +978,7 @@ export function useAudioEngine({
         void playIntermission();
       }
     },
-    [playIntermission]
+    [playIntermission, syncMediaSessionPosition]
   );
 
   const skipIntermissionBy = useCallback(
@@ -956,6 +1011,7 @@ export function useAudioEngine({
           mediaEl.pause();
         }
         setIsPlayerPlaying(false);
+        setMediaSessionState("paused");
       }
     },
     [cancelFadeAnimation]
@@ -1049,15 +1105,17 @@ export function useAudioEngine({
           fadeRafRef.current = null;
           mediaEl.pause();
           setIsPlayerPlaying(false);
+          setMediaSessionState("paused");
           fadeMultiplierRef.current = 1;
           setIsFadingOut(false);
           applyPlayerVolume();
+          syncMediaSessionPosition(true);
         }
       };
 
       fadeRafRef.current = requestAnimationFrame(step);
     },
-    [applyPlayerVolume, cancelFadeAnimation]
+    [applyPlayerVolume, cancelFadeAnimation, syncMediaSessionPosition]
   );
 
   // Instant Panic Stop All
@@ -1085,6 +1143,7 @@ export function useAudioEngine({
       mediaEl.pause();
     }
     setIsPlayerPlaying(false);
+    setMediaSessionState("none");
     applyPlayerVolume();
   }, [
     applyPlayerVolume,
@@ -1092,6 +1151,13 @@ export function useAudioEngine({
     cancelFadeAnimation,
     stopSfxInternal,
   ]);
+
+  // Native single-track loop sync so iPadOS keeps repeating even while locked
+  useEffect(() => {
+    const mediaEl = mediaRef.current;
+    if (!mediaEl) return;
+    mediaEl.loop = loopTrack;
+  }, [loopTrack, currentTrack]);
 
   // Sync audio element when track changes
   useEffect(() => {
@@ -1101,6 +1167,7 @@ export function useAudioEngine({
     setPlayerError(null);
     setPlayerCurrentTime(0);
     setPlayerDuration(currentTrack.durationHintSec ?? 0);
+    mediaEl.loop = loopTrackRef.current;
     applyPlayerVolume();
 
     if (pendingAutoPlayRef.current) {
@@ -1110,12 +1177,129 @@ export function useAudioEngine({
     }
   }, [currentTrack, applyPlayerVolume, playIntermission]);
 
+  // Media Session API: metadata sync
+  useEffect(() => {
+    if (
+      typeof navigator === "undefined" ||
+      !("mediaSession" in navigator) ||
+      typeof MediaMetadata === "undefined"
+    ) {
+      return;
+    }
+
+    if (!currentTrack) {
+      navigator.mediaSession.metadata = null;
+      return;
+    }
+
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: currentTrack.title,
+        artist: currentTrack.artist || "CueDock Audio Deck",
+        album: "CueDock",
+      });
+    } catch {
+      // Ignore metadata errors on unsupported implementations
+    }
+  }, [currentTrack]);
+
+  // Media Session API: playbackState sync
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) {
+      return;
+    }
+    try {
+      navigator.mediaSession.playbackState = mediaSessionState;
+    } catch {
+      // Ignore
+    }
+  }, [mediaSessionState]);
+
+  // Media Session API: register Lock Screen / Control Center / hardware media key handlers
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) {
+      return;
+    }
+
+    const ms = navigator.mediaSession;
+    const register = (
+      action: MediaSessionAction,
+      handler: MediaSessionActionHandler | null
+    ) => {
+      try {
+        ms.setActionHandler(action, handler);
+      } catch {
+        // Browser does not support this specific MediaSessionAction
+      }
+    };
+
+    register("play", () => {
+      void playIntermission();
+    });
+    register("pause", () => {
+      pauseIntermission();
+    });
+    register("stop", () => {
+      stopAll();
+    });
+    register("previoustrack", () => {
+      previousTrack();
+    });
+    register("nexttrack", () => {
+      nextTrack();
+    });
+    register("seekbackward", (details) => {
+      const offset =
+        details && typeof details.seekOffset === "number" && details.seekOffset > 0
+          ? details.seekOffset
+          : 10;
+      skipIntermissionBy(-offset);
+    });
+    register("seekforward", (details) => {
+      const offset =
+        details && typeof details.seekOffset === "number" && details.seekOffset > 0
+          ? details.seekOffset
+          : 10;
+      skipIntermissionBy(offset);
+    });
+    register("seekto", (details) => {
+      if (details && typeof details.seekTime === "number") {
+        seekIntermission(details.seekTime, false);
+      }
+    });
+
+    return () => {
+      const actions: MediaSessionAction[] = [
+        "play",
+        "pause",
+        "stop",
+        "previoustrack",
+        "nexttrack",
+        "seekbackward",
+        "seekforward",
+        "seekto",
+      ];
+      for (const action of actions) {
+        register(action, null);
+      }
+    };
+  }, [
+    nextTrack,
+    pauseIntermission,
+    playIntermission,
+    previousTrack,
+    seekIntermission,
+    skipIntermissionBy,
+    stopAll,
+  ]);
+
   // Attach audio element event listeners
   const handleMediaTimeUpdate = useCallback(() => {
     const mediaEl = mediaRef.current;
     if (!mediaEl) return;
     setPlayerCurrentTime(mediaEl.currentTime || 0);
-  }, []);
+    syncMediaSessionPosition(false);
+  }, [syncMediaSessionPosition]);
 
   const handleMediaLoadedMetadata = useCallback(() => {
     const mediaEl = mediaRef.current;
@@ -1137,18 +1321,24 @@ export function useAudioEngine({
       }
       pendingSeekRef.current = null;
     }
+    mediaEl.loop = loopTrackRef.current;
     applyPlayerVolume();
-  }, [applyPlayerVolume]);
+    syncMediaSessionPosition(true);
+  }, [applyPlayerVolume, syncMediaSessionPosition]);
 
   const handleMediaPlay = useCallback(() => {
     setIsPlayerPlaying(true);
+    setMediaSessionState("playing");
     setPlayerError(null);
     applyPlayerVolume();
-  }, [applyPlayerVolume]);
+    syncMediaSessionPosition(true);
+  }, [applyPlayerVolume, syncMediaSessionPosition]);
 
   const handleMediaPause = useCallback(() => {
     setIsPlayerPlaying(false);
-  }, []);
+    setMediaSessionState((prev) => (prev === "none" ? "none" : "paused"));
+    syncMediaSessionPosition(true);
+  }, [syncMediaSessionPosition]);
 
   const handleMediaEnded = useCallback(() => {
     const mediaEl = mediaRef.current;
@@ -1174,20 +1364,20 @@ export function useAudioEngine({
     }
 
     setIsPlayerPlaying(false);
+    setMediaSessionState("none");
   }, [pickNextTrackIndex, playIntermission, selectTrack]);
 
   const handleMediaError = useCallback(() => {
     const track =
       tracksRef.current[currentTrackIndexRef.current] ?? tracksRef.current[0];
     setIsPlayerPlaying(false);
+    setMediaSessionState("none");
     if (track) {
       setPlayerError(describeMissingMediaPath(track.src));
     }
   }, []);
 
-  // Desktop keyboard shortcuts:
-  // 1-9: visible SFX pads | Space: Play/Pause | Esc: Stop All
-  // Shift+ArrowLeft: Previous Track | Shift+ArrowRight: Next Track
+  // Desktop keyboard shortcuts (active across routes; SFX hotkeys match visible pads only)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -1245,21 +1435,81 @@ export function useAudioEngine({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [nextTrack, playSfx, previousTrack, stopAll, togglePlayIntermission]);
 
-  // Cleanup on unmount
+  // Clean shutdown ONLY when the page/tab is actually closed or unloaded (NEVER on visibilitychange/tab switch/lock)
   useEffect(() => {
-    return () => {
-      if (sfxRafRef.current !== null) cancelAnimationFrame(sfxRafRef.current);
-      if (duckRafRef.current !== null) cancelAnimationFrame(duckRafRef.current);
-      if (fadeRafRef.current !== null) cancelAnimationFrame(fadeRafRef.current);
+    const shutdownAllAudio = () => {
+      sfxPlayTokenRef.current += 1;
+      if (sfxRafRef.current !== null) {
+        cancelAnimationFrame(sfxRafRef.current);
+        sfxRafRef.current = null;
+      }
+      if (duckRafRef.current !== null) {
+        cancelAnimationFrame(duckRafRef.current);
+        duckRafRef.current = null;
+      }
+      if (fadeRafRef.current !== null) {
+        cancelAnimationFrame(fadeRafRef.current);
+        fadeRafRef.current = null;
+      }
       if (activeBufferSourceRef.current) {
         try {
+          activeBufferSourceRef.current.onended = null;
           activeBufferSourceRef.current.stop();
+          activeBufferSourceRef.current.disconnect();
+        } catch {
+          // Ignore
+        }
+        activeBufferSourceRef.current = null;
+      }
+      if (activeSfxGainRef.current) {
+        try {
+          activeSfxGainRef.current.disconnect();
+        } catch {
+          // Ignore
+        }
+        activeSfxGainRef.current = null;
+      }
+      if (activeFallbackRef.current) {
+        activeFallbackRef.current.stop();
+        activeFallbackRef.current = null;
+      }
+      if (activeAudioElRef.current) {
+        try {
+          activeAudioElRef.current.pause();
+          activeAudioElRef.current.currentTime = 0;
+        } catch {
+          // Ignore
+        }
+        activeAudioElRef.current = null;
+      }
+      const mediaEl = mediaRef.current;
+      if (mediaEl) {
+        try {
+          mediaEl.loop = false;
+          mediaEl.pause();
+          mediaEl.currentTime = 0;
         } catch {
           // Ignore
         }
       }
-      if (activeFallbackRef.current) activeFallbackRef.current.stop();
-      if (activeAudioElRef.current) activeAudioElRef.current.pause();
+      if (typeof navigator !== "undefined" && "mediaSession" in navigator) {
+        try {
+          navigator.mediaSession.playbackState = "none";
+        } catch {
+          // Ignore
+        }
+      }
+      onBeforeShutdownRef.current?.();
+    };
+
+    const handlePageHide = () => {
+      shutdownAllAudio();
+    };
+
+    window.addEventListener("pagehide", handlePageHide);
+    return () => {
+      window.removeEventListener("pagehide", handlePageHide);
+      shutdownAllAudio();
     };
   }, []);
 

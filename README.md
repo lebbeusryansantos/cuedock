@@ -84,6 +84,11 @@ Pure HTML5 `<audio>` deck built for background music, walk-in tracks, and break 
   - Audio Queue volume = `clamp(playerVolume × (track.defaultVolume ?? 1) × duckMultiplier × fadeMultiplier, 0, 1)`
 - **`Fade 1.5s` vs. `Stop All` (`Esc`):** `Fade 1.5s` smoothly eases the Audio Queue volume to `0` over `1500 ms` (`(1 - t)^1.8`), pauses it, and restores baseline gain for the next play. `Stop All` cuts both channels instantaneously.
 
+### Persistent Playback, Background Tabs & iPad Lock Screen
+- **Seamless `/` ↔ `/about` Navigation:** `AudioEngineProvider` (`src/context/AudioEngineContext.tsx`) is mounted once in `src/app/layout.tsx` and owns the single native `<audio>` element plus your local audio queue, shuffle/loop toggles, and mixer settings. Navigating between `/` and `/about` via Next.js `<Link>` never interrupts playback. While audio is playing on `/about`, a compact frosted-glass **Now Playing mini-pill** appears at the bottom-right (alongside a smooth **Back to Top** button when scrolled).
+- **Background Tabs & iPad Lock Screen (Media Session API):** The soundtrack `<audio>` element plays directly to device output (never routed through `AudioContext.createMediaElementSource()`, which iPadOS suspends on lock) and syncs native `audio.loop` when **Loop** is enabled. Full `navigator.mediaSession` integration exposes track title, artist, album (`CueDock`), playback state, position scrubber, and hardware/Lock Screen controls (`Play`, `Pause`, `Stop`, `Previous`, `Next`, `-10s`, `+10s`, and scrub seek) on iPadOS, Android, and desktop media keys.
+- **Clean Shutdown on Tab Close:** Switching tabs or locking an iPad never pauses music (no `visibilitychange` / `blur` pause hooks). Only when the tab or website is actually closed/unloaded (`pagehide`) does CueDock stop all SFX, pause and reset the soundtrack, clear `mediaSession.playbackState`, and revoke temporary local `URL.createObjectURL` blobs.
+
 ---
 
 ## 3. Keyboard Shortcuts Cheat Sheet
@@ -153,6 +158,8 @@ cuedock/
     │   ├── SoundboardApp.tsx         # Main client container, filters, strict audio-only drop handler
     │   ├── SoundPad.tsx              # Squircle SFX pad with readiness dot, progress fill & keycap
     │   └── ToastStack.tsx            # Top-right non-blocking toast stack
+    ├── context/
+    │   └── AudioEngineContext.tsx    # Root global audio provider & persistent <audio> element
     ├── data/
     │   └── sounds.json               # Single source of truth for pads, soundtrack slot & Spotify links
     ├── hooks/

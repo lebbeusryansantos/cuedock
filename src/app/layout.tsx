@@ -1,12 +1,16 @@
 import type { Metadata, Viewport } from "next";
+import { AudioEngineProvider } from "@/context/AudioEngineContext";
 import soundsConfig from "@/data/sounds.json";
+import type { EventConfig } from "@/types/audio";
 import "./globals.css";
+
+const config = soundsConfig as EventConfig;
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://cuedock.vercel.app"),
-  title: soundsConfig.eventTitle || "CueDock",
+  title: config.eventTitle || "CueDock",
   description:
-    soundsConfig.eventSubtitle ||
+    config.eventSubtitle ||
     "Live Event Soundboard & Audio Deck — zero-backend soundboard and audio queue player for any live event.",
 };
 
@@ -45,7 +49,9 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-dvh overflow-x-hidden">{children}</body>
+      <body className="min-h-dvh overflow-x-hidden">
+        <AudioEngineProvider config={config}>{children}</AudioEngineProvider>
+      </body>
     </html>
   );
 }

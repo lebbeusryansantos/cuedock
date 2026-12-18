@@ -1,41 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Disc3, Grid2x2, Search, X } from "lucide-react";
 import { BottomDock } from "@/components/BottomDock";
 import { Header } from "@/components/Header";
 import { IntermissionPlayer } from "@/components/IntermissionPlayer";
 import { SoundPad } from "@/components/SoundPad";
-import { ToastStack } from "@/components/ToastStack";
-import { useAudioEngine } from "@/hooks/useAudioEngine";
-import { useWakeLock } from "@/hooks/useWakeLock";
-import type {
-  EventConfig,
-  IntermissionTrack,
-  SoundPadItem,
-  ToastMessage,
-} from "@/types/audio";
+import { useGlobalAudio } from "@/context/AudioEngineContext";
+import type { EventConfig, SoundPadItem } from "@/types/audio";
 
 const THEME_STORAGE_KEY = "cuedock:theme";
 
-const VIDEO_EXT_REGEX = /\.(mp4|mov|mkv|webm|avi|m4v|wmv|flv)$/i;
-const AUDIO_EXT_REGEX = /\.(mp3|wav|m4a|ogg|aac|flac)$/i;
-
 interface SoundboardAppProps {
   config: EventConfig;
-}
-
-function isVideoFile(file: File): boolean {
-  return file.type.startsWith("video/") || VIDEO_EXT_REGEX.test(file.name);
-}
-
-function isAudioFile(file: File): boolean {
-  if (isVideoFile(file)) return false;
-  return file.type.startsWith("audio/") || AUDIO_EXT_REGEX.test(file.name);
-}
-
-function stripExtension(filename: string): string {
-  return filename.replace(/\.[^/.]+$/, "");
 }
 
 function getGroupDotClass(category: string): string {
@@ -62,6 +39,15 @@ function formatHotkeyRange(pads: SoundPadItem[]): string | null {
 }
 
 export function SoundboardApp({ config }: SoundboardAppProps) {
+  const {
+    audio,
+    wakeLock,
+    allTracks,
+    handleAddLocalFiles,
+    handleRemoveLocalTrack,
+    setVisibleSfxPads,
+  } = useGlobalAudio();
+
   // Theme state (defaults to dark for dim venues, synced with localStorage)
   const [isDark, setIsDark] = useState(true);
 
@@ -73,38 +59,6 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
   // Soundboard category & search filters
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState<string>("");
-
-  // Audio queue (config tracks + runtime dropped local audio files)
-  const [localTracks, setLocalTracks] = useState<IntermissionTrack[]>([]);
-  const objectUrlsRef = useRef<Map<string, string>>(new Map());
-
-  // Non-blocking toast notifications
-  const [toasts, setToasts] = useState<ToastMessage[]>([]);
-  const toastTimersRef = useRef<Map<string, number>>(new Map());
-
-  const dismissToast = useCallback((id: string) => {
-    const timer = toastTimersRef.current.get(id);
-    if (timer !== undefined) {
-      window.clearTimeout(timer);
-      toastTimersRef.current.delete(id);
-    }
-    setToasts((prev) => prev.filter((t) => t.id !== id));
-  }, []);
-
-  const pushToast = useCallback(
-    (toast: Omit<ToastMessage, "id">) => {
-      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-      setToasts((prev) => {
-        const filtered = prev.filter((item) => item.title !== toast.title);
-        return [...filtered.slice(-2), { ...toast, id }];
-      });
-      const timer = window.setTimeout(() => {
-        dismissToast(id);
-      }, 4200);
-      toastTimersRef.current.set(id, timer);
-    },
-    [dismissToast]
-  );
 
   // Hydrate theme from DOM / localStorage
   useEffect(() => {
@@ -127,18 +81,6 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
       }
       return next;
     });
-  }, []);
-
-  // Revoke any temporary object URLs and toast timers on unmount
-  useEffect(() => {
-    const urlMap = objectUrlsRef.current;
-    const timerMap = toastTimersRef.current;
-    return () => {
-      urlMap.forEach((url) => URL.revokeObjectURL(url));
-      urlMap.clear();
-      timerMap.forEach((timer) => window.clearTimeout(timer));
-      timerMap.clear();
-    };
   }, []);
 
   // Dynamic category pills generated only from categories present on SFX pads
@@ -185,6 +127,17 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
     });
   }, [config.sfxPads, selectedCategory, searchQuery]);
 
+  // Sync visible pads into global audio context (clear on unmount so 1-9 don't fire on /about)
+  useEffect(() => {
+    setVisibleSfxPads(visiblePads);
+  }, [visiblePads, setVisibleSfxPads]);
+
+  useEffect(() => {
+    return () => {
+      setVisibleSfxPads([]);
+    };
+  }, [setVisibleSfxPads]);
+
   // Grouped view when "All" is selected and search is empty
   const showGroupedView =
     selectedCategory === "All" && searchQuery.trim().length === 0;
@@ -199,91 +152,6 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
       }))
       .filter((group) => group.pads.length > 0);
   }, [categories, config.sfxPads, showGroupedView]);
-
-  // Combined audio queue
-  const allTracks = useMemo(
-    () => [...config.intermissionTracks, ...localTracks],
-    [config.intermissionTracks, localTracks]
-  );
-
-  // Audio engine & Wake lock
-  const wakeLock = useWakeLock();
-  const audio = useAudioEngine({
-    sfxPads: config.sfxPads,
-    visibleSfxPads: visiblePads,
-    tracks: allTracks,
-    onToast: pushToast,
-  });
-
-  // Add local dropped / picked audio files into temporary browser memory (strictly blocking video)
-  const handleAddLocalFiles = useCallback(
-    (fileList: FileList | File[]) => {
-      const files = Array.from(fileList);
-      const hasVideo = files.some((f) => isVideoFile(f));
-      const validAudio = files.filter((f) => isAudioFile(f));
-
-      if (hasVideo) {
-        pushToast({
-          title:
-            "Audio files only — video files (.mp4, etc.) are not supported.",
-          detail:
-            validAudio.length > 0
-              ? `Queued ${validAudio.length} audio file${validAudio.length === 1 ? "" : "s"} and skipped video.`
-              : "Please choose .mp3, .wav, .m4a, or .ogg audio files.",
-          tone: "warning",
-        });
-      }
-
-      if (validAudio.length === 0) {
-        if (!hasVideo) {
-          pushToast({
-            title: "Unsupported file format",
-            detail: "Drop or pick .mp3, .wav, .m4a, or .ogg audio files.",
-            tone: "warning",
-          });
-        }
-        return;
-      }
-
-      const created: IntermissionTrack[] = validAudio.map((file) => {
-        const id = `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-        const url = URL.createObjectURL(file);
-        objectUrlsRef.current.set(id, url);
-        return {
-          id,
-          title: stripExtension(file.name),
-          artist: "Local Audio (Temporary)",
-          src: url,
-          defaultVolume: 1,
-          cues: [],
-          isLocalTemporary: true,
-        };
-      });
-
-      const nextIndex = config.intermissionTracks.length + localTracks.length;
-      setLocalTracks((prev) => [...prev, ...created]);
-      // Select and start the first newly queued audio file once state commits
-      window.setTimeout(() => {
-        audio.selectTrack(nextIndex, true);
-      }, 20);
-
-      pushToast({
-        title: `Queued ${created.length === 1 ? `"${created[0].title}"` : `${created.length} local audio tracks`}`,
-        detail: "Stored in temporary browser memory · resets on refresh.",
-        tone: "info",
-      });
-    },
-    [audio, config.intermissionTracks.length, localTracks.length, pushToast]
-  );
-
-  const handleRemoveLocalTrack = useCallback((trackId: string) => {
-    const url = objectUrlsRef.current.get(trackId);
-    if (url) {
-      URL.revokeObjectURL(url);
-      objectUrlsRef.current.delete(trackId);
-    }
-    setLocalTracks((prev) => prev.filter((t) => t.id !== trackId));
-  }, []);
 
   return (
     <div className="flex min-h-dvh flex-col bg-zinc-50 dark:bg-zinc-950">
@@ -306,9 +174,7 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
         onToggleTheme={toggleTheme}
       />
 
-      <ToastStack toasts={toasts} onDismiss={dismissToast} />
-
-      {/* Mobile View Switcher (keeps both panes mounted for uninterrupted audio) */}
+      {/* Mobile View Switcher */}
       <div className="mx-auto w-full max-w-7xl px-3 pt-3 lg:hidden">
         <div
           role="tablist"
@@ -483,7 +349,7 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
           )}
         </section>
 
-        {/* Right Pane: Audio Queue Player (always mounted so background music persists) */}
+        {/* Right Pane: Audio Queue Player */}
         <aside
           className={[
             "lg:sticky lg:top-20",
@@ -491,7 +357,6 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
           ].join(" ")}
         >
           <IntermissionPlayer
-            mediaRef={audio.mediaRef}
             tracks={allTracks}
             currentTrack={audio.currentTrack}
             currentTrackIndex={audio.currentTrackIndex}
@@ -518,7 +383,6 @@ export function SoundboardApp({ config }: SoundboardAppProps) {
             onAddLocalFiles={handleAddLocalFiles}
             onRemoveLocalTrack={handleRemoveLocalTrack}
             spotifyPlaylists={config.spotifyPlaylists ?? []}
-            mediaEventHandlers={audio.mediaEventHandlers}
           />
         </aside>
       </main>
