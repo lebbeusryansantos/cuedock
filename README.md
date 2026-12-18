@@ -121,18 +121,22 @@ cuedock/
 ├── README.md                         # Complete guide & technical reference
 ├── tsconfig.json                     # Strict TypeScript config & @/* alias
 ├── public/
-│   └── audio/                        # All local .mp3 SFX & soundtrack files
-│       ├── .gitkeep
-│       ├── airhorn.mp3
-│       ├── applause.mp3
-│       ├── ba-dum-tss.mp3
-│       ├── cheer-yay.mp3
-│       ├── correct-ding.mp3
-│       ├── drumroll.mp3
-│       ├── fail-trombone.mp3
-│       ├── laugh-track.mp3
-│       ├── main-soundtrack.mp3       # 57 MB continuous soundtrack (preload="metadata")
-│       └── wrong-answer-buzzer.mp3
+│   └── audio/                        # Grouped local .mp3 SFX & soundtrack assets
+│       ├── sfx/
+│       │   ├── reactions/            # Comedy & Reactions (Keys 1–3)
+│       │   │   ├── laugh-track.mp3
+│       │   │   ├── ba-dum-tss.mp3
+│       │   │   └── fail-trombone.mp3
+│       │   ├── hype/                 # Crowd & Hype (Keys 4–6)
+│       │   │   ├── applause.mp3
+│       │   │   ├── cheer-yay.mp3
+│       │   │   └── airhorn.mp3
+│       │   └── games/                # Games & Suspense (Keys 7–9)
+│       │       ├── drumroll.mp3
+│       │       ├── correct-ding.mp3
+│       │       └── wrong-answer-buzzer.mp3
+│       └── soundtracks/              # Long-form background audio (preload="metadata")
+│           └── main-soundtrack.mp3   # 57 MB continuous soundtrack (1h 49m)
 └── src/
     ├── app/
     │   ├── about/
@@ -212,32 +216,33 @@ npm run build
 ```
 
 ### Tutorial 2: Audio File Checklist (`public/audio/`)
-All 9 core SFX `.mp3` files and the 57 MB continuous main soundtrack are included in `public/audio/`:
+All 9 core SFX `.mp3` files (organized under `public/audio/sfx/`) and the 57 MB continuous main soundtrack (`public/audio/soundtracks/`) are already included:
 
 | # | Group / Role | Pad / Track Name | Exact Path in `public/audio/` |
 | :-: | :--- | :--- | :--- |
-| 1 | Comedy & Reactions (`1`) | Laugh Track | `public/audio/laugh-track.mp3` |
-| 2 | Comedy & Reactions (`2`) | Ba-Dum-Tss | `public/audio/ba-dum-tss.mp3` |
-| 3 | Comedy & Reactions (`3`) | Fail Trombone | `public/audio/fail-trombone.mp3` |
-| 4 | Crowd & Hype (`4`) | Applause | `public/audio/applause.mp3` |
-| 5 | Crowd & Hype (`5`) | Cheer / Yay | `public/audio/cheer-yay.mp3` |
-| 6 | Crowd & Hype (`6`) | Airhorn | `public/audio/airhorn.mp3` |
-| 7 | Games & Suspense (`7`) | Drumroll | `public/audio/drumroll.mp3` |
-| 8 | Games & Suspense (`8`) | Correct Ding | `public/audio/correct-ding.mp3` |
-| 9 | Games & Suspense (`9`) | Wrong Buzzer | `public/audio/wrong-answer-buzzer.mp3` |
-| 10 | Audio Queue (`1h 49m` · 57 MB) | Main Event Soundtrack | `public/audio/main-soundtrack.mp3` |
+| 1 | Comedy & Reactions (`1`) | Laugh Track | `public/audio/sfx/reactions/laugh-track.mp3` |
+| 2 | Comedy & Reactions (`2`) | Ba-Dum-Tss | `public/audio/sfx/reactions/ba-dum-tss.mp3` |
+| 3 | Comedy & Reactions (`3`) | Fail Trombone | `public/audio/sfx/reactions/fail-trombone.mp3` |
+| 4 | Crowd & Hype (`4`) | Applause | `public/audio/sfx/hype/applause.mp3` |
+| 5 | Crowd & Hype (`5`) | Cheer / Yay | `public/audio/sfx/hype/cheer-yay.mp3` |
+| 6 | Crowd & Hype (`6`) | Airhorn | `public/audio/sfx/hype/airhorn.mp3` |
+| 7 | Games & Suspense (`7`) | Drumroll | `public/audio/sfx/games/drumroll.mp3` |
+| 8 | Games & Suspense (`8`) | Correct Ding | `public/audio/sfx/games/correct-ding.mp3` |
+| 9 | Games & Suspense (`9`) | Wrong Buzzer | `public/audio/sfx/games/wrong-answer-buzzer.mp3` |
+| 10 | Audio Queue (`1h 49m` · 57 MB) | Main Event Soundtrack | `public/audio/soundtracks/main-soundtrack.mp3` |
 
-### Tutorial 3: Add Named Timestamp Cues to `Main Soundtrack`
-Once you drop `public/audio/main-soundtrack.mp3`, add clickable jump cues in `src/data/sounds.json` (convert `minutes:seconds` to total seconds, e.g., `1:15` = `75`):
+### Tutorial 3: Add Named Timestamp Cues to `Main Event Soundtrack`
+Add clickable jump cues to `main-soundtrack` inside `src/data/sounds.json` (convert `minutes:seconds` to total seconds, e.g., `1:15` = `75`):
 
 ```json
 {
   "id": "main-soundtrack",
-  "title": "Main Soundtrack",
-  "artist": "Event Background Mix",
+  "title": "Main Event Soundtrack",
+  "artist": "Continuous Background Audio · 1h 49m",
   "category": "General",
-  "src": "/audio/main-soundtrack.mp3",
+  "src": "/audio/soundtracks/main-soundtrack.mp3",
   "defaultVolume": 0.85,
+  "durationHintSec": 6556,
   "cues": [
     { "label": "Warm Intro", "time": 0 },
     { "label": "Chorus", "time": 42 },

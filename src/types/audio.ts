@@ -32,7 +32,7 @@ export interface SoundPadItem {
   title: string;
   subtitle?: string;
   category: string;
-  /** Local path under public/ (e.g. "/audio/laugh-track.mp3") or external https:// URL */
+  /** Local path under public/ (e.g. "/audio/sfx/reactions/laugh-track.mp3") or external https:// URL */
   src: string;
   /** Single key shortcut on desktop (e.g. "1".."9") */
   hotkey?: string;
@@ -58,7 +58,7 @@ export interface IntermissionTrack {
   title: string;
   artist?: string;
   category?: string;
-  /** Local audio path under public/audio/ (e.g. "/audio/main-soundtrack.mp3") or external https:// audio URL */
+  /** Local audio path under public/audio/ (e.g. "/audio/soundtracks/main-soundtrack.mp3") or external https:// audio URL */
   src: string;
   /** Optional per-track volume multiplier (0.0 - 1.0), defaults to 1.0 */
   defaultVolume?: number;

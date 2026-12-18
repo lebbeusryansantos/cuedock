@@ -166,10 +166,18 @@ const TIMELINE = [
   {
     date: "Dec 18, 2026",
     title: "3-Group Pad Deck & Live 1h 49m Main Soundtrack",
+    badge: "e2ed361",
+    upcoming: false,
+    description:
+      "Organized all 9 SFX pads into 3 color-coded groups of 3 (Comedy & Reactions 1–3, Crowd & Hype 4–6, Games & Suspense 7–9), added H:MM:SS formatting, and wired up the 57 MB continuous main soundtrack with bandwidth-safe preload=\"metadata\" streaming.",
+  },
+  {
+    date: "Dec 18, 2026",
+    title: "Structured Audio Library (sfx/ & soundtracks/)",
     badge: "Current Release",
     upcoming: false,
     description:
-      "Organized all 9 SFX pads into 3 color-coded groups of 3 (Comedy & Reactions 1–3, Crowd & Hype 4–6, Games & Suspense 7–9) and wired up the 57 MB continuous main soundtrack with bandwidth-safe preload=\"metadata\" streaming.",
+      "Reorganized public/audio/ into clean Linux/Vercel-safe subfolders — sfx/reactions, sfx/hype, sfx/games, and soundtracks — removed redundant .gitkeep files, and verified 1-to-1 case-sensitive path integrity across all 10 audio assets.",
   },
   {
     date: "Next Milestone",
@@ -587,7 +595,7 @@ export default function AboutPage() {
   "eventTitle": "CueDock",
   "sfxPads": [{ "id": "airhorn", "hotkey": "6" }],
   "intermissionTracks": [{
-    "src": "/audio/main-soundtrack.mp3",
+    "src": "/audio/soundtracks/main-soundtrack.mp3",
     "cues": [{ "label": "Beat Drop", "time": 75 }]
   }]
 }`}
